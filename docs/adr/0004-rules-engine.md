@@ -1,7 +1,7 @@
 # ADR 0004 : Moteur de règles
 
 - **Date** : 2026-11-09
-- **Statut** : Proposé
+- **Statut** : Accepté
 
 ## Contexte
 

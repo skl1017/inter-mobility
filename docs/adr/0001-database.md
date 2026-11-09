@@ -1,7 +1,7 @@
 # ADR 0001 : Base de données : PostgreSQL, relationnel + colonne JSON
 
 - **Date** : 2026-11-09
-- **Statut** : Proposé
+- **Statut** : Accepté
 
 ## Contexte
 

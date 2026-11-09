@@ -6,6 +6,6 @@ Un ADR ne se réécrit pas : pour changer une décision, on en crée un nouveau,
 
 | N° | Titre | Statut |
 | --- | --- | --- |
-| [0001](0001-database.md) | Base de données : PostgreSQL, relationnel + colonne JSON | Proposé |
-| [0002](0002-backend-nestjs.md) | Backend : NestJS | Proposé |
-| [0003](0003-orm-typeorm.md) | ORM : TypeORM | Proposé |
+| [0001](0001-database.md) | Base de données : PostgreSQL, relationnel + colonne JSON | Accepté |
+| [0002](0002-backend-nestjs.md) | Backend : NestJS | Accepté |
+| [0003](0003-orm-typeorm.md) | ORM : TypeORM | Accepté |

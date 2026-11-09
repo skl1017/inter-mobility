@@ -1,7 +1,7 @@
 # ADR 0002 : Backend : NestJS
 
 - **Date** : 2026-11-09
-- **Statut** : Proposé
+- **Statut** : Accepté
 
 ## Contexte
 

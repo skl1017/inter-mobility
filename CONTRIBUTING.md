@@ -33,7 +33,7 @@ La stratégie est justifiée dans l'[ADR 0005](docs/adr/0005-branching-strategy.
 - Une branche de travail par issue, créée depuis `dev`, nommée en anglais : `feat/…`, `fix/…`, `docs/…`, `chore/…`, `test/…`, `ci/…`.
 - Les spikes (explorations) vivent sur `spike/…` et ne sont jamais mergés.
 
-`dev` et `main` sont protégées : pas de push direct.
+`dev` et `main` sont protégées par un ruleset GitHub : pas de push direct ni de force push, une PR approuvée et des discussions résolues pour merger.
 
 ## Convention de commits
 
@@ -60,8 +60,8 @@ Exemples : `feat(rules): add threshold check`, `fix(auth): reject expired sessio
 1. **Issue** : tout travail part d'une issue (responsable, label, jalon). Taille visée : quelques heures à deux jours ; au-delà, on découpe.
 2. **Branche** : créée depuis `dev`, dédiée à l'issue.
 3. **Pull request** vers `dev`, reliée à son issue par `Closes #n` dans la description. Une PR = une issue.
-4. **Relecture** par l'autre membre du binôme, et CI verte.
-5. **Merge** dans `dev`. La branche de travail est ensuite supprimée.
+4. **Relecture** : l'autre membre du binôme approuve la PR, toutes les discussions sont résolues et la CI est verte.
+5. **Merge en squash** dans `dev` (seul mode autorisé) : la PR devient un seul commit. La branche de travail est ensuite supprimée.
 
 À chaque suivi, `dev` est mergée dans `main` et une version est taguée (voir plus bas).
 

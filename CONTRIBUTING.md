@@ -33,7 +33,7 @@ La stratégie est justifiée dans l'[ADR 0005](docs/adr/0005-branching-strategy.
 - Une branche de travail par issue, créée depuis `dev`, nommée en anglais : `feat/…`, `fix/…`, `docs/…`, `chore/…`, `test/…`, `ci/…`.
 - Les spikes (explorations) vivent sur `spike/…` et ne sont jamais mergés.
 
-`dev` et `main` sont protégées par un ruleset GitHub : pas de push direct ni de force push, une PR approuvée et des discussions résolues pour merger.
+`dev` et `main` sont protégées par des rulesets GitHub : pas de push direct ni de force push, une PR approuvée et des discussions résolues pour merger.
 
 ## Convention de commits
 
@@ -63,7 +63,7 @@ Exemples : `feat(rules): add threshold check`, `fix(auth): reject expired sessio
 4. **Relecture** : l'autre membre du binôme approuve la PR, toutes les discussions sont résolues et la CI est verte.
 5. **Merge en squash** dans `dev` (seul mode autorisé) : la PR devient un seul commit. La branche de travail est ensuite supprimée.
 
-À chaque suivi, `dev` est mergée dans `main` et une version est taguée (voir plus bas).
+À chaque suivi, `dev` est mergée dans `main` avec un **merge commit** (seul mode autorisé sur `main`) et une version est taguée (voir plus bas).
 
 ## Definition of Done
 
@@ -92,6 +92,6 @@ Une correction entre deux suivis incrémente le dernier chiffre (`0.2.1`).
 
 Pour livrer une version :
 
-1. merger `dev` dans `main` par une PR ;
+1. merger `dev` dans `main` par une PR, avec un merge commit ;
 2. dans le CHANGELOG, renommer `[Unreleased]` en `[x.y.z] - AAAA-MM-JJ` et rouvrir une section `[Unreleased]` vide ;
 3. taguer `main` (`git tag vx.y.z` puis `git push origin vx.y.z`) et créer la GitHub Release correspondante.

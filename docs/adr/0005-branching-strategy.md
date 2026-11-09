@@ -36,10 +36,11 @@ Le déploiement (CD) se déclenche sur un push sur `main` : tout ce qui arrive s
 - Branches de spike (`spike/…`) : poussées pour garder la trace, **jamais mergées**.
 - `dev` et `main` sont **protégées** : pas de push direct, une relecture approuvée et une CI verte sont obligatoires avant tout merge.
 - Les PR de travail sont mergées en **squash** : une issue donne un seul commit sur `dev`.
+- Les livraisons (`dev` → `main`) sont mergées avec un **merge commit** : il relie `main` à l'historique de `dev`, ce qui évite qu'une livraison réaffiche les précédentes ou crée de faux conflits.
 
 ## Conséquences
 
-- La protection est un **ruleset** GitHub (Settings → Rules → Rulesets) appliqué à `dev` et `main` : PR obligatoire, une approbation, discussions résolues, pas de suppression ni de force push, merge en squash uniquement.
-- **Reste à configurer** : la CI verte n'est pas encore exigée. Il faut d'abord que la CI tourne sur les PR vers `dev` **et** vers `main`, puis ajouter ses jobs comme « status checks » obligatoires dans le ruleset.
+- La protection repose sur deux **rulesets** GitHub (Settings → Rules → Rulesets), « Protect dev » et « Protect main » : PR obligatoire, une approbation, discussions résolues, pas de suppression ni de force push. Seule différence : squash uniquement sur `dev`, merge commit uniquement sur `main`.
+- **Reste à configurer** : la CI verte n'est pas encore exigée. Il faut d'abord que la CI tourne sur les PR vers `dev` **et** vers `main`, puis ajouter ses jobs comme « status checks » obligatoires dans les deux rulesets.
 - Une branche construite sur une autre branche de travail doit être rebasée sur `dev` après le merge en squash de la première.
 - Le déroulé complet d'une contribution est décrit dans [CONTRIBUTING.md](../../CONTRIBUTING.md).

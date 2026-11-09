@@ -1,7 +1,7 @@
 # ADR 0005 : Stratégie de branches
 
 - **Date** : 2026-11-09
-- **Statut** : Proposé
+- **Statut** : Accepté
 
 ## Contexte
 

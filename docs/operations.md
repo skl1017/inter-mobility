@@ -22,7 +22,9 @@ Les secrets du pipeline (clés, mots de passe) sont dans les **secrets GitHub**,
 
 ## Intégration continue (CI)
 
-Fichier : `.github/workflows/CI.yaml`. Une PR dont la CI échoue ne peut pas être mergée.
+Fichier : `.github/workflows/CI.yaml`. Déclenchée par les PR vers `main` et les push sur `main`.
+
+À venir : la déclencher aussi sur les PR vers `dev`, puis rendre ses jobs obligatoires dans le ruleset des branches. Tant que ce n'est pas fait, une PR dont la CI échoue reste techniquement mergeable.
 
 | Job | Étapes |
 | --- | --- |

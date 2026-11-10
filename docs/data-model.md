@@ -1,0 +1,95 @@
+# Modèle de données
+
+> **Version 1 (Suivi 1).** Premier schéma des entités, avant leur codage. Le dictionnaire complet des champs est attendu au Suivi 4.
+
+## Schéma
+
+```mermaid
+erDiagram
+    USER ||--o| STUDENT : "possède"
+    STUDENT ||--o{ WISH : "formule (5 max)"
+    DESTINATION ||--o{ WISH : "est visée par"
+    ATTRIBUTE ||--o{ CRITERION : "est utilisé par"
+    CONFIGURATION ||--|{ CRITERION : "contient"
+    CONFIGURATION ||--o{ EXECUTION : "est lancée en"
+
+    USER {
+        int id PK
+        string email
+        string password_hash
+        string role "student | admin"
+    }
+    STUDENT {
+        int id PK
+        int user_id FK
+        jsonb attributes "ex. gpa, english_score"
+    }
+    DESTINATION {
+        int id PK
+        string name
+        string city
+        string country
+        float latitude
+        float longitude
+        int seats
+        float min_gpa
+        int min_english_score
+    }
+    WISH {
+        int student_id FK
+        int destination_id FK
+        int rank "1 à 5"
+    }
+    ATTRIBUTE {
+        string key PK
+        string name
+        string type "number | integer | boolean"
+        jsonb generation "paramètres du générateur"
+    }
+    CONFIGURATION {
+        int id PK
+        string name
+        string algorithm
+    }
+    CRITERION {
+        int id PK
+        int configuration_id FK
+        string attribute_key FK
+        float weight
+        float divisor
+        string threshold_type "minimum | maximum, optionnel"
+        float threshold_value
+        int tie_break_rank
+    }
+    EXECUTION {
+        int id PK
+        int configuration_id FK
+        timestamp created_at
+        jsonb parameters
+        jsonb input
+        jsonb results
+    }
+```
+
+## Entités
+
+| Entité | Rôle |
+| --- | --- |
+| Compte (`USER`) | Identifiant de connexion et rôle. Pas d'inscription publique : les comptes sont créés par le générateur et le seed. |
+| Étudiant (`STUDENT`) | Profil relié à un compte. Ses attributs sont une map `jsonb` : un nouvel attribut ne change pas le schéma. |
+| Destination | Université du catalogue : localisation pour la carte, places et conditions d'accès. |
+| Vœu (`WISH`) | Choix d'un étudiant pour une destination, avec son rang (1 à 5). Un étudiant ne vise pas deux fois la même destination. |
+| Attribut | Définition d'une donnée des étudiants et de sa génération (voir [moteur de règles](rules-engine.md)). |
+| Configuration | Jeu de critères et algorithme utilisés pour une affectation. |
+| Critère | Usage d'un attribut dans une configuration : poids, diviseur, seuil, rang de départage. |
+| Exécution | Lancement d'une affectation. **Immuable** : copie des paramètres, des données d'entrée et des résultats, pour la rejouer à l'identique. |
+
+## Choix notables
+
+- Les **exécutions copient** leurs données d'entrée : une simulation travaille sur une copie et n'écrase jamais les vœux saisis par les étudiants.
+- Les **conditions d'accès** propres à une destination (GPA, anglais) restent sur la destination ; les seuils des critères s'appliquent à tous.
+
+## À préciser
+
+- Champs de présentation des destinations (photo, auteur et licence, description, source des données).
+- Contenu exact de `results` pour expliquer le résultat à chaque étudiant.

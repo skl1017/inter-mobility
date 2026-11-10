@@ -1,0 +1,27 @@
+# Changelog
+
+Toutes les modifications notables du projet sont consignées dans ce fichier.
+
+Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-11-10
+
+Version du Suivi 1 : socle du dépôt, backend initial et documentation.
+
+### Added
+
+- Modèles de pull request et d'issues.
+- Backend NestJS initial (scaffold), avec linter, formateur et tests.
+- CI GitHub Actions : lint, formatage, tests unitaires et de bout en bout du backend.
+- CD GitHub Actions : copie du dépôt vers le dépôt de rendu à chaque merge sur `main`.
+- ADR du socle technique : base de données, backend, ORM.
+- ADR du moteur de règles.
+- ADR de la stratégie de branches, guide de contribution et changelog.
+- README, licence MIT, code de conduite et `.env.example`.
+- Documentation d'architecture et arborescence du dépôt.
+- Documentation technique v1 : modèle de données, moteur de règles, données, exploitation.
+
+[Unreleased]: https://github.com/skl1017/inter-mobility/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/skl1017/inter-mobility/releases/tag/v0.1.0

@@ -1,0 +1,61 @@
+# Moteur de règles
+
+> **Version 1 (Suivi 1).** Format de configuration envisagé, avant codage. Les justifications sont dans l'[ADR 0004](adr/0004-rules-engine.md).
+
+## Principe
+
+Les règles d'affectation sont des **données** modifiables depuis l'espace d'administration. Ajouter un critère ne demande aucune modification du code :
+
+1. définir un **attribut** (ex. `absences`) et le générer pour les 1 000 étudiants ;
+2. l'ajouter comme **critère** à une configuration : poids, diviseur, seuil éventuel ;
+3. relancer une affectation.
+
+## Format de configuration envisagé
+
+```json
+{
+  "name": "Configuration 2027",
+  "algorithm": "gale-shapley",
+  "criteria": [
+    { "attribute": "gpa",              "weight": 0.5,  "divisor": 4 },
+    { "attribute": "english_score",    "weight": 0.3,  "divisor": 990,
+      "threshold": { "type": "minimum", "value": 600 } },
+    { "attribute": "associative_life", "weight": 0.2,  "divisor": 1 },
+    { "attribute": "absences",         "weight": -0.1, "divisor": 20,
+      "threshold": { "type": "maximum", "value": 10 } }
+  ],
+  "tieBreakOrder": ["gpa", "english_score", "absences", "associative_life"]
+}
+```
+
+| Champ | Rôle |
+| --- | --- |
+| `attribute` | Clé de l'attribut dans la map `jsonb` de l'étudiant |
+| `weight` | Importance dans le score ; négatif si une valeur haute est défavorable |
+| `divisor` | Ramène la valeur entre 0 et 1 |
+| `threshold` | Optionnel. `minimum` ou `maximum`, en valeur brute, éliminatoire |
+| `tieBreakOrder` | Ordre des critères pour départager les égalités |
+
+Un booléen vaut 1 (vrai) ou 0 (faux).
+
+## Exemple de calcul
+
+Étudiant : `gpa` 3,2, `english_score` 750, `associative_life` vrai, `absences` 4.
+
+1. **Seuils** : anglais 750 ≥ 600 et absences 4 ≤ 10, l'étudiant est retenu.
+2. **Score** :
+
+| Critère | Calcul | Contribution |
+| --- | --- | --- |
+| `gpa` | 0,5 × 3,2 / 4 | 0,400 |
+| `english_score` | 0,3 × 750 / 990 | 0,227 |
+| `associative_life` | 0,2 × 1 / 1 | 0,200 |
+| `absences` | -0,1 × 4 / 20 | -0,020 |
+| **Score** | | **0,807** |
+
+3. **Départage** (si égalité de score) : on compare les contributions dans l'ordre de `tieBreakOrder`, la plus grande gagne ; si tout est égal, l'identifiant le plus grand passe devant.
+
+## Validation avant calcul
+
+1. **Configuration** : chaque critère est complet et référence un attribut existant.
+2. **Données** : chaque étudiant a une valeur pour chaque critère. Sinon, le calcul s'arrête avec une exception.

@@ -4,6 +4,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { dataSourceOptions } from './database/data-source.js';
 import { DestinationsModule } from './destinations/destinations.module.js';
+import { RulesModule } from './rules/rules.module.js';
 import { StudentsModule } from './students/students.module.js';
 
 @Module({
@@ -19,6 +20,7 @@ import { StudentsModule } from './students/students.module.js';
     }),
     DestinationsModule,
     StudentsModule,
+    RulesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

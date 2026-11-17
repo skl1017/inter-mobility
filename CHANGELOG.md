@@ -11,6 +11,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Connexion du backend à PostgreSQL avec TypeORM et migrations.
 - Entité `Destination` et sa migration.
 - Entités `Student` (attributs en `jsonb`) et `Wish`, et leur migration.
+- Entités `Attribute`, `Configuration` et `Criterion` du moteur de règles, et leur migration.
 
 ## [0.1.0] - 2026-11-10
 

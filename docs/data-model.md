@@ -80,9 +80,9 @@ erDiagram
 | Étudiant (`STUDENT`) | Profil relié à un compte. Ses attributs sont une map `jsonb` : un nouvel attribut ne change pas le schéma. La base vérifie seulement que c'est un objet JSON ; le contenu est validé par le moteur. Le lien vers le compte (`user_id`) est ajouté avec l'authentification. |
 | Destination | Université du catalogue : localisation pour la carte, places et conditions d'accès, URL de la source des données. Contraintes en base : places > 0, latitude entre -90 et 90, longitude entre -180 et 180, GPA minimum entre 0 et 4, score d'anglais minimum entre 0 et 990. |
 | Vœu (`WISH`) | Choix d'un étudiant pour une destination, avec son rang (1 à 5). Contraintes en base : clé primaire (`student_id`, `destination_id`), donc pas deux vœux pour la même destination ; rang entre 1 et 5 et unique par étudiant, donc au plus 5 vœux. Supprimer un étudiant supprime ses vœux ; une destination visée par un vœu ne peut pas être supprimée. |
-| Attribut | Définition d'une donnée des étudiants et de sa génération (voir [moteur de règles](rules-engine.md)). |
-| Configuration | Jeu de critères et algorithme utilisés pour une affectation. |
-| Critère | Usage d'un attribut dans une configuration : poids, diviseur, seuil, rang de départage. |
+| Attribut | Définition d'une donnée des étudiants et de sa génération (voir [moteur de règles](rules-engine.md)). Contraintes en base : clé unique (clé primaire), type `number`, `integer` ou `boolean`, paramètres de génération en objet JSON. Un attribut utilisé par un critère ne peut pas être supprimé. |
+| Configuration | Jeu de critères et algorithme utilisés pour une affectation. Supprimer une configuration supprime ses critères. |
+| Critère | Usage d'un attribut dans une configuration : poids, diviseur, seuil, rang de départage. Contraintes en base : l'attribut et la configuration existent ; diviseur strictement positif (le signe est porté par le poids) ; type de seuil `minimum` ou `maximum`, et type et valeur du seuil renseignés ensemble ou absents ensemble ; dans une configuration, un attribut et un rang de départage (à partir de 1) ne servent qu'une fois. |
 | Exécution | Lancement d'une affectation. **Immuable** : copie des paramètres, des données d'entrée et des résultats, pour la rejouer à l'identique. |
 
 ## Choix notables

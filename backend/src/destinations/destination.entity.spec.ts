@@ -1,6 +1,9 @@
 import { DataSource, Repository } from 'typeorm';
-import { startTestDatabase, TestDatabase } from '../../test/database.js';
-import { CreateDestinations1794909100922 } from '../database/migrations/1794909100922-CreateDestinations.js';
+import {
+  migrations,
+  startTestDatabase,
+  TestDatabase,
+} from '../../test/database.js';
 import { Destination } from './destination.entity.js';
 
 const valid: Omit<Destination, 'id'> = {
@@ -26,7 +29,7 @@ describe('Destination', () => {
       type: 'postgres',
       url: database.url,
       entities: [Destination],
-      migrations: [CreateDestinations1794909100922],
+      migrations,
     });
     await dataSource.initialize();
     destinations = dataSource.getRepository(Destination);
@@ -43,7 +46,7 @@ describe('Destination', () => {
     const hasTable = await queryRunner.hasTable('destinations');
     await queryRunner.release();
 
-    expect(executed).toHaveLength(1);
+    expect(executed).toHaveLength(migrations.length);
     expect(hasTable).toBe(true);
   });
 

@@ -1,5 +1,14 @@
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
+import { CreateDestinations1794909100922 } from '../src/database/migrations/1794909100922-CreateDestinations.js';
+import { CreateStudentsAndWishes1794911230292 } from '../src/database/migrations/1794911230292-CreateStudentsAndWishes.js';
+
+// All migrations, in order. Tests run on TypeScript sources, so the
+// `migrations/*.js` path of the data source finds nothing: list them here.
+export const migrations = [
+  CreateDestinations1794909100922,
+  CreateStudentsAndWishes1794911230292,
+];
 
 export interface TestDatabase {
   url: string;

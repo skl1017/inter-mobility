@@ -37,8 +37,8 @@ erDiagram
         string source_url
     }
     WISH {
-        int student_id FK
-        int destination_id FK
+        int student_id PK, FK
+        int destination_id PK, FK
         int rank "1 à 5"
     }
     ATTRIBUTE {
@@ -77,9 +77,9 @@ erDiagram
 | Entité | Rôle |
 | --- | --- |
 | Compte (`USER`) | Identifiant de connexion et rôle. Pas d'inscription publique : les comptes sont créés par le générateur et le seed. |
-| Étudiant (`STUDENT`) | Profil relié à un compte. Ses attributs sont une map `jsonb` : un nouvel attribut ne change pas le schéma. |
+| Étudiant (`STUDENT`) | Profil relié à un compte. Ses attributs sont une map `jsonb` : un nouvel attribut ne change pas le schéma. La base vérifie seulement que c'est un objet JSON ; le contenu est validé par le moteur. Le lien vers le compte (`user_id`) est ajouté avec l'authentification. |
 | Destination | Université du catalogue : localisation pour la carte, places et conditions d'accès, URL de la source des données. Contraintes en base : places > 0, latitude entre -90 et 90, longitude entre -180 et 180, GPA minimum entre 0 et 4, score d'anglais minimum entre 0 et 990. |
-| Vœu (`WISH`) | Choix d'un étudiant pour une destination, avec son rang (1 à 5). Un étudiant ne vise pas deux fois la même destination. |
+| Vœu (`WISH`) | Choix d'un étudiant pour une destination, avec son rang (1 à 5). Contraintes en base : clé primaire (`student_id`, `destination_id`), donc pas deux vœux pour la même destination ; rang entre 1 et 5 et unique par étudiant, donc au plus 5 vœux. Supprimer un étudiant supprime ses vœux ; une destination visée par un vœu ne peut pas être supprimée. |
 | Attribut | Définition d'une donnée des étudiants et de sa génération (voir [moteur de règles](rules-engine.md)). |
 | Configuration | Jeu de critères et algorithme utilisés pour une affectation. |
 | Critère | Usage d'un attribut dans une configuration : poids, diviseur, seuil, rang de départage. |

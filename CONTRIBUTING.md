@@ -21,6 +21,7 @@ Commandes utiles (dans `backend/`) :
 | `npm run format` | Formatage (Prettier) |
 | `npm test` | Tests unitaires (Vitest) |
 | `npm run test:e2e` | Tests de bout en bout |
+| `npm run migration:generate -- src/database/migrations/<Nom>` | Génère une migration après modification d'une entité |
 
 Le frontend sera documenté ici lors de sa création.
 

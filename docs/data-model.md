@@ -34,6 +34,7 @@ erDiagram
         int seats
         float min_gpa
         int min_english_score
+        string source_url
     }
     WISH {
         int student_id FK
@@ -77,7 +78,7 @@ erDiagram
 | --- | --- |
 | Compte (`USER`) | Identifiant de connexion et rôle. Pas d'inscription publique : les comptes sont créés par le générateur et le seed. |
 | Étudiant (`STUDENT`) | Profil relié à un compte. Ses attributs sont une map `jsonb` : un nouvel attribut ne change pas le schéma. |
-| Destination | Université du catalogue : localisation pour la carte, places et conditions d'accès. |
+| Destination | Université du catalogue : localisation pour la carte, places et conditions d'accès, URL de la source des données. Contraintes en base : places > 0, latitude entre -90 et 90, longitude entre -180 et 180, GPA minimum entre 0 et 4, score d'anglais minimum entre 0 et 990. |
 | Vœu (`WISH`) | Choix d'un étudiant pour une destination, avec son rang (1 à 5). Un étudiant ne vise pas deux fois la même destination. |
 | Attribut | Définition d'une donnée des étudiants et de sa génération (voir [moteur de règles](rules-engine.md)). |
 | Configuration | Jeu de critères et algorithme utilisés pour une affectation. |
@@ -91,5 +92,5 @@ erDiagram
 
 ## À préciser
 
-- Champs de présentation des destinations (photo, auteur et licence, description, source des données).
+- Champs de présentation des destinations (photo, auteur et licence, description).
 - Contenu exact de `results` pour expliquer le résultat à chaque étudiant.

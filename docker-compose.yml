@@ -1,0 +1,13 @@
+# Base PostgreSQL locale, pour le développement uniquement.
+# La base en ligne est hébergée à part (Neon).
+services:
+  postgres:
+    image: postgres:17-alpine
+    env_file: backend/.env
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  postgres-data:

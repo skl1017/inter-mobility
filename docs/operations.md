@@ -9,11 +9,16 @@ Les variables d'environnement sont lues dans `backend/.env`, créé à partir de
 | Variable | Rôle | Exemple |
 | --- | --- | --- |
 | `PORT` | Port d'écoute de l'API | `3000` |
+| `POSTGRES_USER` | Utilisateur de la base locale (Docker Compose) | `postgres` |
+| `POSTGRES_PASSWORD` | Mot de passe de la base locale (Docker Compose) | `postgres` |
+| `POSTGRES_DB` | Nom de la base locale (Docker Compose) | `inter_mobility` |
 | `DATABASE_URL` | Connexion à PostgreSQL | `postgresql://postgres:postgres@localhost:5432/inter_mobility` |
 
 Les secrets du pipeline (clés, mots de passe) sont dans les **secrets GitHub**, jamais dans le code. Les variables préfixées `VITE_` du frontend sont visibles dans le navigateur : elles ne contiennent jamais de secret.
 
 ## Base de données
+
+En local, `docker compose up -d` (à la racine) lance PostgreSQL 17 dans un conteneur, avec les identifiants de `backend/.env` et un volume nommé pour garder les données. La base en ligne est hébergée à part.
 
 | Environnement | Création des tables | Pourquoi |
 | --- | --- | --- |

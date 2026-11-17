@@ -1,5 +1,5 @@
-# Base PostgreSQL locale, pour le développement uniquement.
-# La base en ligne est hébergée à part (Neon).
+# Local PostgreSQL database, for development only.
+# The online database is hosted separately (Neon).
 services:
   postgres:
     image: postgres:17-alpine

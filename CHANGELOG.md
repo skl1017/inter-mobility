@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Added
 
+- Base PostgreSQL locale avec Docker Compose.
 - Connexion du backend à PostgreSQL avec TypeORM et migrations.
 - Entité `Destination` et sa migration.
 - Entités `Student` (attributs en `jsonb`) et `Wish`, et leur migration.

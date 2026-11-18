@@ -26,7 +26,7 @@ Plateforme web de **mobilité internationale** pour une école fictive : les ét
 ## Prérequis
 
 - Node.js 24 et npm
-- PostgreSQL (une fois la base branchée)
+- Docker avec Docker Compose (base PostgreSQL locale)
 
 ## Installation et lancement
 
@@ -34,6 +34,7 @@ Plateforme web de **mobilité internationale** pour une école fictive : les ét
 git clone git@github.com:skl1017/inter-mobility.git
 cd inter-mobility
 cp .env.example backend/.env    # puis adapter les valeurs
+docker compose up -d            # base PostgreSQL locale
 cd backend
 npm ci
 npm run start:dev               # API sur http://localhost:3000

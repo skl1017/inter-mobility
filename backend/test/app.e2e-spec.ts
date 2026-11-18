@@ -3,9 +3,20 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { startTestDatabase, TestDatabase } from './database.js';
 
 describe('AppController (e2e)', () => {
+  let database: TestDatabase;
   let app: INestApplication<App>;
+
+  beforeAll(async () => {
+    database = await startTestDatabase();
+    process.env.DATABASE_URL = database.url;
+  });
+
+  afterAll(async () => {
+    await database.stop();
+  });
 
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({

@@ -76,7 +76,7 @@ backend/src/
 - Chaque module contient son contrôleur, son service, ses entités (`*.entity.ts`) et ses `dto/`.
 - Ne pas regrouper tous les DTO ou toutes les entités dans un dossier global.
 - Les entités restent dans leur module (`autoLoadEntities`).
-- `synchronize: true` uniquement en local ; **migrations** pour tout environnement en ligne.
+- Tables créées par des **migrations**, en local comme en ligne ; jamais de `synchronize`.
 
 ## Moteur de règles
 

@@ -24,6 +24,17 @@ En local, `docker compose up -d` (à la racine) lance PostgreSQL 17 dans un cont
 | --- | --- | --- |
 | Local | `synchronize: true` | Tables créées et mises à jour automatiquement |
 | En ligne | Migrations | `synchronize` peut supprimer une colonne et ses données sans prévenir ; les migrations sont relues et appliquées de façon contrôlée |
+Les tables sont créées par des **migrations** (`backend/src/database/migrations/`), en local comme en ligne : `synchronize` peut supprimer une colonne et ses données sans prévenir, alors qu'une migration est relue en PR et appliquée de façon contrôlée. Un seul mécanisme évite aussi que la base locale diverge de la base en ligne.
+
+Les migrations en attente sont appliquées au démarrage du backend (`migrationsRun`). Commandes (dans `backend/`) :
+
+| Commande | Rôle |
+| --- | --- |
+| `npm run migration:generate -- src/database/migrations/<Nom>` | Génère une migration à partir de l'écart entre les entités et la base |
+| `npm run migration:run` | Applique les migrations en attente |
+| `npm run migration:revert` | Annule la dernière migration appliquée |
+
+Les tests utilisent PGlite, un PostgreSQL embarqué dans le processus : ils appliquent les vraies migrations sans Docker ni réseau.
 
 ## Intégration continue (CI)
 

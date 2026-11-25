@@ -5,4 +5,8 @@ export class AppService {
   getHello(): string {
     return 'Hello World!';
   }
+
+  getApiHealth(): { status: 'ok' } {
+    return { status: 'ok' };
+  }
 }

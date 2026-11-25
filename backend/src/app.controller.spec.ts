@@ -19,4 +19,10 @@ describe('AppController', () => {
       expect(appController.getHello()).toBe('Hello World!');
     });
   });
+
+  describe('api health', () => {
+    it('should return an ok status', () => {
+      expect(appController.getApiHealth()).toEqual({ status: 'ok' });
+    });
+  });
 });

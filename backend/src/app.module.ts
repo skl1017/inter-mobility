@@ -11,6 +11,7 @@ import { StudentsModule } from './students/students.module.js';
   imports: [
     TypeOrmModule.forRootAsync({
       useFactory: async () => {
+        console.log('[boot] typeorm factory start');
         if (process.env.VERCEL !== '1') {
           await runMigrations(
             process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL,

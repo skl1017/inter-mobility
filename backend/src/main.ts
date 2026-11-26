@@ -1,10 +1,19 @@
 import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 
-// Local development reads backend/.env; online, variables come from the host.
-if (existsSync('.env')) {
-  process.loadEnvFile();
+const backendDirectory = resolve(import.meta.dirname, '..');
+const projectDirectory = resolve(backendDirectory, '..');
+
+for (const envFile of [
+  resolve(projectDirectory, '.env.local'),
+  resolve(projectDirectory, '.env'),
+  resolve(backendDirectory, '.env'),
+]) {
+  if (existsSync(envFile)) {
+    process.loadEnvFile(envFile);
+  }
 }
 
 async function bootstrap() {

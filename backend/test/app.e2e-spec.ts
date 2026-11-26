@@ -12,6 +12,7 @@ describe('AppController (e2e)', () => {
   beforeAll(async () => {
     database = await startTestDatabase();
     process.env.DATABASE_URL = database.url;
+    process.env.DATABASE_URL_UNPOOLED = database.url;
   });
 
   afterAll(async () => {

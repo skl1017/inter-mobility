@@ -25,22 +25,32 @@ Plateforme web de **mobilité internationale** pour une école fictive : les ét
 
 ## Prérequis
 
-- Node.js 24 et npm
-- Docker avec Docker Compose (base PostgreSQL locale)
+- Docker avec Docker Compose
 
 ## Installation et lancement
 
 ```bash
 git clone git@github.com:skl1017/inter-mobility.git
 cd inter-mobility
-cp .env.example backend/.env    # puis adapter les valeurs
-docker compose up -d            # base PostgreSQL locale
-cd backend
-npm ci
-npm run start:dev               # API sur http://localhost:3000
+docker compose up --build
 ```
 
-Les variables d'environnement sont décrites dans [.env.example](.env.example).
+L'application est alors disponible uniquement sur [http://localhost:5173](http://localhost:5173).
+L'API et PostgreSQL sont aussi publiés uniquement sur l'interface locale,
+respectivement aux ports `3000` et `5432`. Compose démarre PostgreSQL, attend sa
+disponibilité, lance les migrations du backend, puis démarre le frontend. Les
+sources sont montées dans les conteneurs pour permettre le rechargement à chaud.
+
+Le port frontend hôte est configurable avec `FRONTEND_PORT` (valeur par défaut :
+`5173`). Les conteneurs ne sont pas publiés sur les interfaces réseau externes.
+
+Pour arrêter les services, utiliser `Ctrl+C`, puis `docker compose down`. Les
+données PostgreSQL sont conservées dans un volume nommé. Pour les supprimer
+également, lancer `docker compose down -v`.
+
+Les identifiants PostgreSQL locaux par défaut sont réservés au développement et
+peuvent être remplacés via les variables d'environnement `POSTGRES_USER`,
+`POSTGRES_PASSWORD` et `POSTGRES_DB`.
 
 ## Tests
 

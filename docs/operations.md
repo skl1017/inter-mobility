@@ -4,7 +4,11 @@
 
 ## Configuration
 
-Les variables d'environnement sont lues dans `backend/.env`, créé à partir de [.env.example](../.env.example). Le fichier `.env` n'est jamais commité.
+Hors Docker, le backend lit les variables de `backend/.env`, créé à partir de
+[.env.example](../.env.example). Avec Docker Compose, les paramètres de la base
+locale sont injectés dans le conteneur backend ; aucun fichier `.env` n'est
+nécessaire pour lancer la stack locale. Le fichier `backend/.env` n'est jamais
+commité.
 
 | Variable | Rôle | Exemple |
 | --- | --- | --- |
@@ -16,15 +20,39 @@ Les variables d'environnement sont lues dans `backend/.env`, créé à partir de
 
 Les secrets du pipeline (clés, mots de passe) sont dans les **secrets GitHub**, jamais dans le code. Les variables préfixées `VITE_` du frontend sont visibles dans le navigateur : elles ne contiennent jamais de secret.
 
-## Base de données
+## Lancement local
 
-En local, `docker compose up -d` (à la racine) lance PostgreSQL 17 dans un conteneur, avec les identifiants de `backend/.env` et un volume nommé pour garder les données. La base en ligne est hébergée à part.
+À la racine du dépôt, `docker compose up --build` démarre PostgreSQL 17,
+l'API NestJS et le frontend Vite. Les migrations sont appliquées au démarrage
+du backend. Le frontend est disponible sur `http://localhost:5173`, l'API sur
+`http://localhost:3000` et PostgreSQL sur `localhost:5432`. Les ports publiés
+sont liés à l'interface loopback `127.0.0.1` et ne sont donc pas exposés aux
+autres machines du réseau.
+
+Le port frontend hôte est configurable avec `FRONTEND_PORT` (valeur par défaut :
+`5173`). Vite écoute sur toutes les interfaces uniquement à l'intérieur du
+conteneur afin que Docker puisse relayer les requêtes ; seul `127.0.0.1:5173`
+est publié sur la machine hôte. Son adresse réseau interne n'est pas affichée.
+
+Les sources backend et frontend sont montées dans les conteneurs pour le
+rechargement à chaud. Les dépendances restent dans des volumes Docker dédiés.
+Les données de la base persistent dans le volume `postgres-data`. Pour arrêter
+les services sans effacer ces données : `docker compose down`. Pour tout
+supprimer, y compris les données PostgreSQL : `docker compose down -v`.
+
+Les identifiants PostgreSQL par défaut conviennent uniquement au développement.
+Ils peuvent être remplacés avec `POSTGRES_USER`, `POSTGRES_PASSWORD` et
+`POSTGRES_DB`. La base en ligne est hébergée à part.
 
 | Environnement | Création des tables | Pourquoi |
 | --- | --- | --- |
-| Local | `synchronize: true` | Tables créées et mises à jour automatiquement |
-| En ligne | Migrations | `synchronize` peut supprimer une colonne et ses données sans prévenir ; les migrations sont relues et appliquées de façon contrôlée |
-Les tables sont créées par des **migrations** (`backend/src/database/migrations/`), en local comme en ligne : `synchronize` peut supprimer une colonne et ses données sans prévenir, alors qu'une migration est relue en PR et appliquée de façon contrôlée. Un seul mécanisme évite aussi que la base locale diverge de la base en ligne.
+| Local | Migrations | Mêmes migrations qu'en ligne pour éviter les divergences |
+| En ligne | Migrations | Les migrations sont relues et appliquées de façon contrôlée |
+
+Les tables sont créées par des **migrations**
+(`backend/src/database/migrations/`) en local comme en ligne :
+`synchronize` peut supprimer une colonne et ses données sans prévenir, alors
+qu'une migration est relue en PR et appliquée de façon contrôlée.
 
 Les migrations en attente sont appliquées au démarrage du backend (`migrationsRun`). Commandes (dans `backend/`) :
 
@@ -44,10 +72,11 @@ Fichier : `.github/workflows/CI.yaml`. Déclenchée par les PR vers `dev` et ver
 
 | Job | Étapes |
 | --- | --- |
+| Frontend - Lint and build | `npm ci`, linter (`npm run lint`), build (`npm run build`) |
 | Backend - Lint | `npm ci`, linter (`npm run lint`), vérification du formatage (Prettier) |
 | Backend - Tests | `npm ci`, tests unitaires (`npm test`), tests de bout en bout (`npm run test:e2e`) |
 
-Les jobs tournent sur Ubuntu avec Node.js 24. Des jobs équivalents seront ajoutés pour le frontend.
+Les jobs tournent sur Ubuntu avec Node.js 24.
 
 ## Déploiement continu (CD)
 

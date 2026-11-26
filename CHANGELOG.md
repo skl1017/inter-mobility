@@ -10,6 +10,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 - Socle frontend étudiant avec navigation, layout, client API et tokens graphiques provisoires.
 - Vérification de santé de l'API backend et lint/build du frontend en CI.
+- Route API de consultation de l'historique des migrations appliquées.
 - Lancement local du frontend, du backend et de PostgreSQL avec Docker Compose à la racine.
 - Frontend, API et PostgreSQL liés à l'interface locale uniquement ; frontend par défaut sur le port 5173.
 - Base PostgreSQL locale avec Docker Compose.

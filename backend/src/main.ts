@@ -17,17 +17,13 @@ for (const envFile of [
   }
 }
 
-async function bootstrap() {
-  console.log('[boot] creating app');
-  const app = await NestFactory.create(AppModule);
-  console.log('[boot] app created, listening');
-  configureApp(app);
-  if (process.env.VERCEL !== '1') {
-    await app.listen(process.env.PORT ?? 3000);
-  } else {
-    await app.init();
-  }
-  console.log('[boot] listening');
+const app = await NestFactory.create(AppModule);
+configureApp(app);
 
+if (process.env.VERCEL !== '1') {
+  await app.listen(process.env.PORT ?? 3000);
+} else {
+  await app.init();
 }
-await bootstrap();
+
+export default app.getHttpAdapter().getInstance();

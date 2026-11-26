@@ -13,6 +13,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Entité `Destination` et sa migration.
 - Entités `Student` (attributs en `jsonb`) et `Wish`, et leur migration.
 - Entités `Attribute`, `Configuration` et `Criterion` du moteur de règles, et leur migration.
+- Algorithme de Gale-Shapley, proposé par les étudiants.
 - Calcul du score, des éliminations par seuil et du départage des étudiants.
 - Validation de la configuration des critères et des données des étudiants avant calcul.
 

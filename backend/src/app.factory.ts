@@ -13,3 +13,7 @@ export async function createApp(): Promise<INestApplication> {
   await app.init();
   return app;
 }
+
+export function configureApp(app: INestApplication) {
+  app.enableCors();
+}

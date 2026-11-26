@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createApp } from './app.factory.js';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module.js';
+import { configureApp } from './app.factory.js';
 
 const backendDirectory = resolve(import.meta.dirname, '..');
 const projectDirectory = resolve(backendDirectory, '..');
@@ -16,7 +18,8 @@ for (const envFile of [
 }
 
 async function bootstrap() {
-  const app = await createApp();
+  const app = await NestFactory.create(AppModule);
+  configureApp(app);
   await app.listen(process.env.PORT ?? 3000);
 }
 await bootstrap();

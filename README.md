@@ -21,7 +21,7 @@ Plateforme web de **mobilité internationale** pour une école fictive : les ét
 
 ## Version en ligne
 
-À venir avec le choix de l'hébergement.
+Base PostgreSQL hébergée sur Neon.
 
 ## Prérequis
 

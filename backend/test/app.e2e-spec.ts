@@ -12,19 +12,20 @@ describe('AppController (e2e)', () => {
   beforeAll(async () => {
     database = await startTestDatabase();
     process.env.DATABASE_URL = database.url;
-  });
+    process.env.DATABASE_URL_POOLED = database.url;
+    process.env.DATABASE_URL_UNPOOLED = database.url;
 
-  afterAll(async () => {
-    await database.stop();
-  });
-
-  beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await database.stop();
   });
 
   it('/ (GET)', () => {
@@ -41,7 +42,30 @@ describe('AppController (e2e)', () => {
       .expect({ status: 'ok' });
   });
 
-  afterEach(async () => {
-    await app.close();
+  it('/api/database/migrations (GET)', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/database/migrations')
+      .expect(200);
+
+    expect(response.body).toEqual({
+      migrations: [
+        {
+          id: 1,
+          timestamp: 1794909100922,
+          name: 'CreateDestinations1794909100922',
+        },
+        {
+          id: 2,
+          timestamp: 1794911230292,
+          name: 'CreateStudentsAndWishes1794911230292',
+        },
+        {
+          id: 3,
+          timestamp: 1794915858828,
+          name: 'CreateRules1794915858828',
+        },
+      ],
+      count: 3,
+    });
   });
 });

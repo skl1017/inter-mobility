@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
-import { dataSourceOptions } from './database/data-source.js';
+import { dataSourceOptions, runMigrations } from './database/data-source.js';
 import { DestinationsModule } from './destinations/destinations.module.js';
 import { RulesModule } from './rules/rules.module.js';
 import { StudentsModule } from './students/students.module.js';
@@ -10,13 +10,20 @@ import { StudentsModule } from './students/students.module.js';
 @Module({
   imports: [
     TypeOrmModule.forRootAsync({
-      // Read at startup, once the .env file has been loaded by main.ts.
-      useFactory: () => ({
-        ...dataSourceOptions(process.env.DATABASE_URL),
-        entities: [],
-        autoLoadEntities: true,
-        migrationsRun: true,
-      }),
+      useFactory: async () => {
+        await runMigrations(
+          process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL,
+        );
+
+        return {
+          ...dataSourceOptions(
+            process.env.DATABASE_URL_POOLED ?? process.env.DATABASE_URL,
+          ),
+          entities: [],
+          autoLoadEntities: true,
+          migrationsRun: false,
+        };
+      },
     }),
     DestinationsModule,
     StudentsModule,

@@ -16,7 +16,8 @@ commité.
 | `POSTGRES_USER` | Utilisateur de la base locale (Docker Compose) | `postgres` |
 | `POSTGRES_PASSWORD` | Mot de passe de la base locale (Docker Compose) | `postgres` |
 | `POSTGRES_DB` | Nom de la base locale (Docker Compose) | `inter_mobility` |
-| `DATABASE_URL` | Connexion à PostgreSQL | `postgresql://postgres:postgres@localhost:5432/inter_mobility` |
+| `DATABASE_URL` | Connexion PostgreSQL poolée pour l'API | Connexion fournie par Neon |
+| `DATABASE_URL_UNPOOLED` | Connexion PostgreSQL directe pour les migrations | Connexion fournie par Neon |
 
 Les secrets du pipeline (clés, mots de passe) sont dans les **secrets GitHub**, jamais dans le code. Les variables préfixées `VITE_` du frontend sont visibles dans le navigateur : elles ne contiennent jamais de secret.
 
@@ -54,13 +55,26 @@ Les tables sont créées par des **migrations**
 `synchronize` peut supprimer une colonne et ses données sans prévenir, alors
 qu'une migration est relue en PR et appliquée de façon contrôlée.
 
-Les migrations en attente sont appliquées au démarrage du backend (`migrationsRun`). Commandes (dans `backend/`) :
+Les tables sont créées par des **migrations**
+(`backend/src/database/migrations/`) en local comme en ligne :
+`synchronize` peut supprimer une colonne et ses données sans prévenir, alors
+qu'une migration est relue en PR et appliquée de façon contrôlée.
+
+Les tables sont créées par les migrations versionnées de
+`backend/src/database/migrations/` ; `synchronize` reste désactivé.
+
+Les migrations en attente sont appliquées au démarrage du backend avec
+`DATABASE_URL_UNPOOLED`. Commandes (dans `backend/`) :
 
 | Commande | Rôle |
 | --- | --- |
 | `npm run migration:generate -- src/database/migrations/<Nom>` | Génère une migration à partir de l'écart entre les entités et la base |
 | `npm run migration:run` | Applique les migrations en attente |
 | `npm run migration:revert` | Annule la dernière migration appliquée |
+
+Pour vérifier l'historique de la base utilisée par l'API, appeler
+`GET /api/database/migrations`. La réponse contient les migrations appliquées
+avec leur identifiant, leur horodatage et leur nom.
 
 Les tests utilisent PGlite, un PostgreSQL embarqué dans le processus : ils appliquent les vraies migrations sans Docker ni réseau.
 

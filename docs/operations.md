@@ -62,6 +62,10 @@ Les migrations en attente sont appliquées au démarrage du backend (`migrations
 | `npm run migration:run` | Applique les migrations en attente |
 | `npm run migration:revert` | Annule la dernière migration appliquée |
 
+Pour vérifier l'historique de la base utilisée par l'API, appeler
+`GET /api/database/migrations`. La réponse contient les migrations appliquées
+avec leur identifiant, leur horodatage et leur nom.
+
 Les tests utilisent PGlite, un PostgreSQL embarqué dans le processus : ils appliquent les vraies migrations sans Docker ni réseau.
 
 ## Intégration continue (CI)

@@ -14,4 +14,11 @@ export class AppController {
   getApiHealth(): { status: 'ok' } {
     return this.appService.getApiHealth();
   }
+
+  @Get('api/database/migrations')
+  getApiDatabaseMigrations(): ReturnType<
+    AppService['getApiDatabaseMigrations']
+  > {
+    return this.appService.getApiDatabaseMigrations();
+  }
 }

@@ -41,6 +41,33 @@ describe('AppController (e2e)', () => {
       .expect({ status: 'ok' });
   });
 
+  it('/api/database/migrations (GET)', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/database/migrations')
+      .expect(200);
+
+    expect(response.body).toEqual({
+      migrations: [
+        {
+          id: 1,
+          timestamp: 1794909100922,
+          name: 'CreateDestinations1794909100922',
+        },
+        {
+          id: 2,
+          timestamp: 1794911230292,
+          name: 'CreateStudentsAndWishes1794911230292',
+        },
+        {
+          id: 3,
+          timestamp: 1794915858828,
+          name: 'CreateRules1794915858828',
+        },
+      ],
+      count: 3,
+    });
+  });
+
   afterEach(async () => {
     await app.close();
   });

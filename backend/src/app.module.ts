@@ -9,23 +9,23 @@ import { StudentsModule } from './students/students.module.js';
 
 @Module({
   imports: [
-  TypeOrmModule.forRootAsync({
-    useFactory: () => ({
-      ...dataSourceOptions(process.env.DATABASE_URL),
-      entities: [],
-      autoLoadEntities: true,
-      migrationsRun: !process.env.VERCEL, // pas de migrations au démarrage sur Vercel
-      retryAttempts: 1,
-      retryDelay: 1000,
-      extra: {
-        max: 3,
-        connectionTimeoutMillis: 8000,
-      },
-    }),
-  }),
-    DestinationsModule,
-    StudentsModule,
-    RulesModule,
+  // TypeOrmModule.forRootAsync({
+    // useFactory: () => ({
+      // ...dataSourceOptions(process.env.DATABASE_URL),
+      // entities: [],
+      // autoLoadEntities: true,
+      // migrationsRun: !process.env.VERCEL, // pas de migrations au démarrage sur Vercel
+      // retryAttempts: 1,
+      // retryDelay: 1000,
+      // extra: {
+        // max: 3,
+        // connectionTimeoutMillis: 8000,
+      // },
+    // }),
+  // }),
+    // DestinationsModule,
+    // StudentsModule,
+    // RulesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

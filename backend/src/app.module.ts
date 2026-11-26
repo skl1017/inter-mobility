@@ -12,11 +12,15 @@ import { StudentsModule } from './students/students.module.js';
     TypeOrmModule.forRootAsync({
       useFactory: async () => {
         console.log('[boot] typeorm factory start');
+        console.log('[boot] VERCEL =', process.env.VERCEL);
         if (process.env.VERCEL !== '1') {
+          console.log('[boot] running migrations');
           await runMigrations(
             process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL,
           );
+          console.log('[boot] migrations done');
         }
+        console.log('[boot] building options');
 
         return {
           ...dataSourceOptions(

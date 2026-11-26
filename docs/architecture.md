@@ -20,7 +20,7 @@ flowchart LR
 
 | Brique | Rôle | Décision |
 | --- | --- | --- |
-| Frontend | Application monopage : catalogue, carte, vœux, résultats, espace d'administration | React + Vite, choix à formaliser dans un ADR |
+| Frontend | Application monopage : socle étudiant livré, puis catalogue, carte, vœux, résultats et espace d'administration | React + Vite |
 | Backend | API, permissions, moteur de règles, algorithmes d'affectation | [ADR 0002](adr/0002-backend-nestjs.md) |
 | Base de données | Comptes, étudiants (attributs en `jsonb`), destinations, vœux, exécutions | [ADR 0001](adr/0001-database.md), [ADR 0003](adr/0003-orm-typeorm.md) |
 | Fond de carte | Tuiles affichées par la carte. Si le service ne répond pas, la vue liste prend le relais | Bibliothèque et fournisseur à choisir |
@@ -61,7 +61,7 @@ inter-mobility/
 ├── backend/                 API NestJS
 │   ├── src/                 code source, un dossier par module
 │   └── test/                tests de bout en bout
-├── frontend/                application React (à venir)
+├── frontend/                application React (socle étudiant)
 ├── docs/                    documentation officielle
 │   ├── adr/                 décisions d'architecture
 │   └── architecture.md      ce document

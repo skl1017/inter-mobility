@@ -55,6 +55,11 @@ Les tables sont créées par des **migrations**
 `synchronize` peut supprimer une colonne et ses données sans prévenir, alors
 qu'une migration est relue en PR et appliquée de façon contrôlée.
 
+Les tables sont créées par des **migrations**
+(`backend/src/database/migrations/`) en local comme en ligne :
+`synchronize` peut supprimer une colonne et ses données sans prévenir, alors
+qu'une migration est relue en PR et appliquée de façon contrôlée.
+
 Les tables sont créées par les migrations versionnées de
 `backend/src/database/migrations/` ; `synchronize` reste désactivé.
 

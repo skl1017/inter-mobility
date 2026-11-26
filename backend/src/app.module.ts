@@ -11,9 +11,11 @@ import { StudentsModule } from './students/students.module.js';
   imports: [
     TypeOrmModule.forRootAsync({
       useFactory: async () => {
-        await runMigrations(
-          process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL,
-        );
+        if (process.env.VERCEL !== '1') {
+          await runMigrations(
+            process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL,
+          );
+        }
 
         return {
           ...dataSourceOptions(

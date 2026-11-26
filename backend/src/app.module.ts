@@ -16,7 +16,9 @@ import { StudentsModule } from './students/students.module.js';
         );
 
         return {
-          ...dataSourceOptions(process.env.DATABASE_URL),
+          ...dataSourceOptions(
+            process.env.DATABASE_URL_POOLED ?? process.env.DATABASE_URL,
+          ),
           entities: [],
           autoLoadEntities: true,
           migrationsRun: false,

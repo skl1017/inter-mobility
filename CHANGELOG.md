@@ -14,6 +14,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Entités `Student` (attributs en `jsonb`) et `Wish`, et leur migration.
 - Entités `Attribute`, `Configuration` et `Criterion` du moteur de règles, et leur migration.
 - Calcul du score, des éliminations par seuil et du départage des étudiants.
+- Validation de la configuration des critères et des données des étudiants avant calcul.
 
 ## [0.1.0] - 2026-11-10
 

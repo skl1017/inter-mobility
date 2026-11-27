@@ -40,13 +40,15 @@ Attributs initiaux :
 | Clé | Nom | Type | Génération |
 | --- | --- | --- | --- |
 | `gpa` | Moyenne générale (GPA) | nombre | 0 à 4 |
-| `english_score` | Score d'anglais | nombre | 0 à 990 |
+| `english_score` | Score d'anglais | entier | 0 à 990 |
 | `associative_life` | Engagement associatif | booléen | vrai dans 30 % des cas |
 | `absences` | Nombre d'absences | entier | 0 à 20 |
+
+Les valeurs sont tirées **uniformément** dans leur intervalle (nombres arrondis à 2 décimales), et les vœux uniformément parmi les destinations. Le code est dans `backend/src/students/generator.ts`.
 
 Chaque étudiant reçoit un compte (rôle `student`). Il n'y a pas d'inscription publique.
 
 ## À préciser
 
-- Distribution des valeurs (uniforme ou plus réaliste, centrée sur une moyenne).
-- Répartition des vœux entre destinations, pour créer des situations de tension.
+- Distribution plus réaliste des valeurs (centrée sur une moyenne) au lieu de l'uniforme actuelle.
+- Répartition des vœux plus concentrée sur certaines destinations, pour créer des situations de tension.

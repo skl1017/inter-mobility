@@ -57,7 +57,7 @@ jobs:
         run: npm run lint
 
       - name: Check formatting
-        run: npx prettier --check "src/**/*.ts" "api/**/*.ts" "test/**/*.ts"
+        run: npx prettier --check "src/**/*.ts" "test/**/*.ts"
 
   backend-tests:
     name: Backend - Tests

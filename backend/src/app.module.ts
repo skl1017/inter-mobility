@@ -29,8 +29,8 @@ import { StudentsModule } from './students/students.module.js';
           entities: [],
           autoLoadEntities: true,
           migrationsRun: false,
-          retryAttempts : 3,
-          retryDelay : 10
+          retryAttempts: 3,
+          retryDelay: 10,
         };
       },
     }),

@@ -23,6 +23,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Détection des paires bloquantes pour vérifier la stabilité d'une affectation.
 - Calcul du score, des éliminations par seuil et du départage des étudiants.
 - Validation de la configuration des critères et des données des étudiants avant calcul.
+- Générateur reproductible des étudiants et de leurs 5 vœux, avec une seed par attribut.
 
 ## [0.1.0] - 2026-11-10
 

@@ -24,6 +24,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Calcul du score, des éliminations par seuil et du départage des étudiants.
 - Validation de la configuration des critères et des données des étudiants avant calcul.
 - Générateur reproductible des étudiants et de leurs 5 vœux, avec une seed par attribut.
+- Données des 50 destinations réelles (nom, ville, pays, coordonnées), sourcées sur Wikidata.
+- Conditions d'accès fictives des destinations (places, GPA et score d'anglais minimum), selon trois niveaux de sélectivité.
 
 ## [0.1.0] - 2026-11-10
 

@@ -78,6 +78,28 @@ avec leur identifiant, leur horodatage et leur nom.
 
 Les tests utilisent PGlite, un PostgreSQL embarqué dans le processus : ils appliquent les vraies migrations sans Docker ni réseau.
 
+## Remplissage de la base (seed)
+
+Dans `backend/`, `npm run seed` applique les migrations en attente, puis charge
+les 50 destinations de `src/database/seed/destinations.json` et génère les
+1 000 étudiants avec leurs 5 vœux (seed `42`). La commande utilise
+`DATABASE_URL_UNPOOLED`, sinon `DATABASE_URL` : la même commande remplit la base
+locale ou la base en ligne selon l'URL fournie.
+
+- Les destinations, étudiants et vœux existants sont **remplacés**, dans une
+  seule transaction : relancer la commande redonne exactement la même base.
+- Les attributs sont **conservés** : les attributs initiaux sont ajoutés s'ils
+  manquent, et un attribut ajouté par l'administration reçoit lui aussi ses
+  valeurs générées.
+
+Avec Docker Compose, lancer la commande depuis la machine hôte, une fois
+PostgreSQL démarré :
+
+```bash
+cd backend
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/inter_mobility npm run seed
+```
+
 ## Intégration continue (CI)
 
 Fichier : `.github/workflows/CI.yaml`. Déclenchée par les PR vers `dev` et vers `main`, et par les push sur `main`.

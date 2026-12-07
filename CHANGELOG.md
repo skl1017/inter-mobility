@@ -26,6 +26,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Générateur reproductible des étudiants et de leurs 5 vœux, avec une seed par attribut.
 - Données des 50 destinations réelles (nom, ville, pays, coordonnées), sourcées sur Wikidata.
 - Conditions d'accès fictives des destinations (places, GPA et score d'anglais minimum), selon trois niveaux de sélectivité.
+- Commande `npm run seed` qui charge les destinations et les 1 000 étudiants générés dans la base, en local comme en ligne.
 
 ## [0.1.0] - 2026-11-10
 

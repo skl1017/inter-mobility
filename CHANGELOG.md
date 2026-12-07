@@ -27,6 +27,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Données des 50 destinations réelles (nom, ville, pays, coordonnées), sourcées sur Wikidata.
 - Conditions d'accès fictives des destinations (places, GPA et score d'anglais minimum), selon trois niveaux de sélectivité.
 - Commande `npm run seed` qui charge les destinations et les 1 000 étudiants générés dans la base, en local comme en ligne.
+- Ajout d'un critère sans modifier le code : définition et génération d'un attribut, ajout du critère avec contrôle côté serveur, relance de l'affectation avec Gale-Shapley.
 
 ## [0.1.0] - 2026-11-10
 

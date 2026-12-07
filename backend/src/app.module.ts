@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AssignmentsModule } from './assignments/assignments.module.js';
 import { dataSourceOptions, runMigrations } from './database/data-source.js';
 import { DestinationsModule } from './destinations/destinations.module.js';
 import { RulesModule } from './rules/rules.module.js';
@@ -28,6 +29,7 @@ import { StudentsModule } from './students/students.module.js';
     DestinationsModule,
     StudentsModule,
     RulesModule,
+    AssignmentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

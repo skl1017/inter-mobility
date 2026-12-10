@@ -10,6 +10,30 @@ Les règles d'affectation sont des **données** modifiables depuis l'espace d'ad
 2. l'ajouter comme **critère** à une configuration : poids, diviseur, seuil éventuel ;
 3. relancer une affectation.
 
+## Ajouter un critère
+
+La procédure ne touche qu'aux données. Tant que l'API d'administration (#38)
+n'existe pas, elle passe par les services du backend :
+
+| Étape | Service | Ce qui est vérifié |
+| --- | --- | --- |
+| 1. Définir l'attribut | `RulesService.addAttribute` | La clé est unique |
+| 2. Le générer pour tous les étudiants | `RulesService.addAttribute` (même transaction) | Chaque étudiant reçoit une valeur, tirée avec la seed de l'attribut |
+| 3. L'ajouter comme critère | `RulesService.addCriterion` | Côté serveur : l'attribut existe, le critère est complet |
+| 4. Relancer l'affectation | `AssignmentsService.run` | Configuration, puis données de chaque étudiant |
+
+Les étapes 1 et 2 sont faites ensemble : un attribut ne peut pas exister sans
+valeur pour un étudiant. Si c'est le cas malgré tout (attribut ajouté
+directement en base), l'affectation s'arrête sur une exception.
+
+Le test `backend/src/rules/rules.service.spec.ts` déroule ces quatre étapes avec
+un nouvel attribut, `motivation` (0 à 20, seuil minimum 10) : les étudiants sous
+le seuil sont écartés et l'affectation change.
+
+Les étudiants éliminés par un seuil ne reçoivent aucune destination. Les
+conditions propres à chaque destination (GPA et score d'anglais minimum) ne
+sont pas encore appliquées.
+
 ## Format de configuration envisagé
 
 ```json

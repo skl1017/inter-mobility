@@ -66,7 +66,7 @@ Attributs initiaux :
 | `associative_life` | Engagement associatif | booléen | vrai dans 30 % des cas |
 | `absences` | Nombre d'absences | entier | 0 à 20 |
 
-Les valeurs sont tirées **uniformément** dans leur intervalle (nombres arrondis à 2 décimales), et les vœux uniformément parmi les destinations. Le code est dans `backend/src/students/generator.ts`.
+Les valeurs sont tirées **uniformément** dans leur intervalle (nombres arrondis à 2 décimales), et les vœux uniformément parmi les destinations. Le code est dans `backend/src/students/generator.ts` ; la commande `npm run seed` l'utilise pour remplir la base (voir [Exploitation](operations.md#remplissage-de-la-base-seed)).
 
 Chaque étudiant reçoit un compte (rôle `student`). Il n'y a pas d'inscription publique.
 

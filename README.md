@@ -1,6 +1,7 @@
 # inter-mobility
 
 [![CI](https://github.com/skl1017/inter-mobility/actions/workflows/CI.yaml/badge.svg)](https://github.com/skl1017/inter-mobility/actions/workflows/CI.yaml)
+[![Deploy](https://github.com/skl1017/inter-mobility/actions/workflows/deploy.yaml/badge.svg?branch=main)](https://github.com/skl1017/inter-mobility/actions/workflows/deploy.yaml)
 
 Plateforme web de **mobilité internationale** pour une école fictive : les étudiants consultent un catalogue de destinations et saisissent leurs vœux, l'administration configure les règles d'affectation et lance les affectations.
 
@@ -21,7 +22,10 @@ Plateforme web de **mobilité internationale** pour une école fictive : les ét
 
 ## Version en ligne
 
-Base PostgreSQL hébergée sur Neon.
+- [Application](http://inter-mobility.vercel.app)
+- [API](http://inter-mobility-api.vercel.app/api/health)
+
+Frontend et API hébergés sur Vercel, base PostgreSQL sur Neon. Chaque merge sur `main` met la version en ligne à jour automatiquement (voir [Exploitation](docs/operations.md#déploiement-continu-cd)).
 
 ## Prérequis
 

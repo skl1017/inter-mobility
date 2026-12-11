@@ -1,6 +1,6 @@
 # Exploitation
 
-> **Version 1 (Suivi 1).** Configuration et pipeline actuels. Le déploiement complet est attendu au Suivi 4.
+> **Version 2 (Suivi 2).** Configuration, pipeline CI et déploiement continu sur Vercel.
 
 ## Configuration
 
@@ -117,9 +117,11 @@ Les tests utilisent PGlite, un PostgreSQL embarqué dans le processus : ils appl
 
 ## Déploiement sur Vercel
 
-Le dépôt se déploie comme deux projets Vercel reliés au même dépôt Git. Dans
-Vercel, créer un projet pour chaque répertoire en définissant son **Root
-Directory** :
+Le dépôt se déploie comme deux projets Vercel, un par répertoire. Ils ne sont
+pas reliés au dépôt Git : c'est GitHub Actions qui les déploie (voir
+[Déploiement continu](#déploiement-continu-cd) et l'[ADR 0007](adr/0007-deploiement-continu-cli-vercel.md)).
+Pour créer un projet, lancer `npx vercel link` dans son répertoire ; le dossier
+`.vercel/` ainsi créé est ignoré par Git.
 
 | Projet   | Répertoire racine | Configuration                                                                                               |
 | -------- | ----------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -149,9 +151,7 @@ cycle de vie des fonctions. La variable système `VERCEL` empêche le backend
 de relancer les migrations au démarrage. Les fonctions utilisent
 `DATABASE_URL_POOLED`.
 
-Le déploiement distant n'est pas automatisé depuis le dépôt : il faut relier
-les deux projets dans Vercel et y configurer les variables ci-dessus. Docker
-Compose reste prévu pour le développement local.
+Docker Compose reste prévu pour le développement local.
 
 ## Remplissage de la base (seed)
 
@@ -191,8 +191,24 @@ Les jobs tournent sur Ubuntu avec Node.js 24.
 
 ## Déploiement continu (CD)
 
-Fichier : `.github/workflows/CD.yaml`. Déclenché par un push sur `main`, c'est-à-dire un merge, jamais par l'ouverture d'une PR.
+Deux workflows, déclenchés par un push (c'est-à-dire un merge), jamais par l'ouverture d'une PR :
 
-Étape actuelle : **copie du dépôt** vers le dépôt de rendu de l'école (miroir), avec une clé SSH stockée dans le secret `GIT_SSH_PRIVATE_KEY`.
+| Fichier       | Déclencheur      | Jobs                                                                                                  |
+| ------------- | ---------------- | ----------------------------------------------------------------------------------------------------- |
+| `CD.yaml`     | push sur `main`  | `mirror` : copie du dépôt vers le dépôt de rendu de l'école, avec la clé SSH du secret `GIT_SSH_PRIVATE_KEY` |
+| `deploy.yaml` | push sur `main` | Deploy API to Vercel, puis Deploy frontend to Vercel                                                  |
 
-À venir : déploiement sur un hébergeur (choix à faire et à justifier dans un ADR).
+Chaque job de `deploy.yaml` lance `vercel pull`, `vercel build --prod` (build et, pour l'API, migrations) et `vercel deploy --prebuilt --prod` : la production suit `main`. `dev` n'est pas déployée ([ADR 0007](adr/0007-deploiement-continu-cli-vercel.md)).
+
+L'API est déployée avant le frontend, car son build applique les migrations de la base.
+
+Secrets GitHub nécessaires (Settings → Secrets and variables → Actions) :
+
+| Secret                       | Valeur                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `VERCEL_TOKEN`               | Jeton créé dans Vercel (Account Settings → Tokens)                         |
+| `VERCEL_ORG_ID`              | `orgId` de `backend/.vercel/project.json` (identique pour les deux projets) |
+| `VERCEL_BACKEND_PROJECT_ID`  | `projectId` de `backend/.vercel/project.json`                              |
+| `VERCEL_FRONTEND_PROJECT_ID` | `projectId` de `frontend/.vercel/project.json`                             |
+
+Les variables de l'application (connexions Neon, URLs) restent dans les projets Vercel, voir [Déploiement sur Vercel](#déploiement-sur-vercel).

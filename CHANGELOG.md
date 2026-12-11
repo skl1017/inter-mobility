@@ -14,6 +14,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Frontend, API et PostgreSQL liés à l'interface locale uniquement ; frontend par défaut sur le port 5173.
 - Configuration Neon avec URLs poolée et directe, migrations TypeORM sur la connexion directe et scripts racine de build/lancement.
 - Préparation du déploiement Vercel du frontend et de l'API NestJS avec exécution séparée des migrations.
+- Déploiement continu de l'API puis du frontend sur Vercel par la CLI Vercel depuis GitHub Actions à chaque merge sur `main` (ADR 0007).
 - Documentation de l’installation et du lancement du backend sur Neon.
 - Base PostgreSQL locale avec Docker Compose.
 - Connexion du backend à PostgreSQL avec TypeORM et migrations.

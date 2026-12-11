@@ -68,7 +68,7 @@ Attributs initiaux :
 
 Les valeurs sont tirées **uniformément** dans leur intervalle (nombres arrondis à 2 décimales), et les vœux uniformément parmi les destinations. Le code est dans `backend/src/students/generator.ts` ; la commande `npm run seed` l'utilise pour remplir la base (voir [Exploitation](operations.md#remplissage-de-la-base-seed)).
 
-Chaque étudiant reçoit un compte (rôle `student`). Il n'y a pas d'inscription publique.
+Chaque étudiant reçoit un compte (rôle `student`) : `etudiantN@inter-mobility.example`, où N est son identifiant. Il n'y a pas d'inscription publique (voir [Exploitation](operations.md#remplissage-de-la-base-seed)).
 
 ## À préciser
 

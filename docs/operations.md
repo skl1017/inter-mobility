@@ -21,6 +21,8 @@ commité.
 | `DATABASE_URL`          | Repli si l'URL poolée ou directe dédiée n'est pas définie | Connexion fournie par Neon    |
 | `FRONTEND_URL`          | Origine autorisée par CORS pour l'API                     | `https://<domaine-frontend>`  |
 | `VITE_API_BASE_URL`     | URL publique de l'API intégrée au build du frontend       | `https://<domaine-api>/api`   |
+| `SEED_STUDENT_PASSWORD` | Mot de passe commun des comptes étudiants, posé par le seed | `etudiant-local` (en local seulement) |
+| `SEED_ADMIN_PASSWORD`   | Mot de passe du compte administrateur, posé par le seed | `admin-local` (en local seulement) |
 
 Les secrets du pipeline (clés, mots de passe) sont dans les **secrets GitHub**, jamais dans le code. Les variables préfixées `VITE_` du frontend sont visibles dans le navigateur : elles ne contiennent jamais de secret.
 
@@ -75,12 +77,15 @@ est absente.
 
 ### Remplir la base depuis le conteneur
 
-Le seed vide puis recharge les destinations, les étudiants et les vœux.
+Le seed vide puis recharge les destinations, les étudiants, les vœux et les
+comptes. Il lit les mots de passe dans `SEED_STUDENT_PASSWORD` et
+`SEED_ADMIN_PASSWORD` : en dev, depuis `backend/.env` (monté dans le
+conteneur) ; en prod, depuis l'environnement de la machine, transmis par `-e`.
 
 | Environnement | Commande |
 | --- | --- |
 | Dev | `docker compose exec backend npm run seed` |
-| Prod | `docker compose -f docker-compose.yml -f docker-compose.prod.yml exec backend node dist/database/seed/cli.js` |
+| Prod | `docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -e SEED_STUDENT_PASSWORD -e SEED_ADMIN_PASSWORD backend node dist/database/seed/cli.js` |
 
 En prod, l'image ne contient pas la CLI Nest (dépendance de dev) : on lance
 directement le script déjà compilé.
@@ -110,8 +115,8 @@ de build de l'API avec cette même URL directe. Commandes (dans `backend/`) :
 | `npm run migration:revert`                                    | Annule la dernière migration appliquée                                |
 
 Pour vérifier l'historique de la base utilisée par l'API, appeler
-`GET /api/database/migrations`. La réponse contient les migrations appliquées
-avec leur identifiant, leur horodatage et leur nom.
+`GET /api/database/migrations` connecté en administrateur. La réponse contient
+les migrations appliquées avec leur identifiant, leur horodatage et leur nom.
 
 Les tests utilisent PGlite, un PostgreSQL embarqué dans le processus : ils appliquent les vraies migrations sans Docker ni réseau.
 
@@ -161,8 +166,16 @@ les 50 destinations de `src/database/seed/destinations.json` et génère les
 `DATABASE_URL_UNPOOLED`, sinon `DATABASE_URL` : la même commande remplit la base
 locale ou la base en ligne selon l'URL fournie.
 
-- Les destinations, étudiants et vœux existants sont **remplacés**, dans une
-  seule transaction : relancer la commande redonne exactement la même base.
+- Les destinations, étudiants, vœux et comptes existants sont **remplacés**,
+  dans une seule transaction : relancer la commande redonne exactement la même
+  base (seuls les hachages des mots de passe changent, à cause de leur sel
+  aléatoire). Les sessions ouvertes sont fermées.
+- Chaque étudiant reçoit un compte `etudiantN@inter-mobility.example` (N de 1
+  à 1 000, comme son identifiant), avec le mot de passe
+  `SEED_STUDENT_PASSWORD`. Un compte administrateur
+  `admin@inter-mobility.example` est créé avec `SEED_ADMIN_PASSWORD`. La
+  commande échoue si l'une de ces variables manque. Le domaine
+  `.example` est réservé : aucune adresse ne reçoit de courrier.
 - Les attributs sont **conservés** : les attributs initiaux sont ajoutés s'ils
   manquent, et un attribut ajouté par l'administration reçoit lui aussi ses
   valeurs générées.
@@ -174,6 +187,21 @@ PostgreSQL démarré :
 cd backend
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/inter_mobility npm run seed
 ```
+
+Les mots de passe sont lus dans `backend/.env` (voir `.env.example`). En ligne,
+choisir des mots de passe forts et différents des valeurs d'exemple.
+
+## Authentification
+
+Connexion par `POST /api/auth/login` (email et mot de passe), qui pose un cookie
+de session `sid` : `HttpOnly`, `SameSite=Lax`, `Secure` en production, valable
+8 heures. `POST /api/auth/logout` ferme la session, `GET /api/auth/me` renvoie
+le compte connecté. Les choix sont justifiés dans
+l'[ADR 0007](adr/0007-authentication.md).
+
+Toutes les routes exigent une session, sauf celles marquées `@Public()`
+(connexion, `GET /api/health`). `@Roles('admin')` réserve une route aux
+administrateurs : un étudiant reçoit `403`, un visiteur sans session `401`.
 
 ## Intégration continue (CI)
 

@@ -12,4 +12,5 @@ Un ADR ne se réécrit pas : pour changer une décision, on en crée un nouveau,
 | [0004](0004-rules-engine.md) | Moteur de règles | Accepté |
 | [0005](0005-branching-strategy.md) | Stratégie de branches | Accepté |
 | [0006](0006-hebergement-vercel.md) | Hébergement sur Vercel et Neon | Accepté |
+| [0007](0007-authentication.md) | Authentification par sessions en base | Proposé |
 | [0008](0008-deploiement-continu-cli-vercel.md) | Déploiement continu par la CLI Vercel | Accepté |

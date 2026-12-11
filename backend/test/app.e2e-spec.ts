@@ -1,64 +1,47 @@
-import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import type { App } from 'supertest/types.js';
-import { createApp } from './../src/app.factory.js';
-import { runMigrations } from './../src/database/data-source.js';
-import { startTestDatabase, TestDatabase } from './database.js';
+import { ADMIN_EMAIL } from '../src/database/seed/seed.js';
+import { login, startTestApp, TEST_FRONTEND_URL, TestApp } from './app.js';
+import { TEST_PASSWORDS } from './database.js';
 
 describe('AppController (e2e)', () => {
-  let database: TestDatabase;
-  let app: INestApplication<App>;
-  const previousVercel = process.env.VERCEL;
+  let testApp: TestApp;
 
   beforeAll(async () => {
-    database = await startTestDatabase();
-    process.env.DATABASE_URL = database.url;
-    process.env.DATABASE_URL_POOLED = database.url;
-    process.env.DATABASE_URL_UNPOOLED = database.url;
-    process.env.FRONTEND_URL = 'https://inter-mobility-frontend.vercel.app';
-    await runMigrations(database.url);
-    process.env.VERCEL = '1';
-    app = await createApp();
+    testApp = await startTestApp();
   });
 
   afterAll(async () => {
-    await app.close();
-    await database.stop();
-    if (previousVercel === undefined) {
-      delete process.env.VERCEL;
-    } else {
-      process.env.VERCEL = previousVercel;
-    }
+    await testApp.stop();
   });
 
   it('/ (GET)', () => {
-    return request(app.getHttpServer())
+    return request(testApp.app.getHttpServer())
       .get('/')
       .expect(200)
       .expect('Hello World!');
   });
 
   it('/api/health (GET)', () => {
-    return request(app.getHttpServer())
+    return request(testApp.app.getHttpServer())
       .get('/api/health')
       .expect(200)
       .expect({ status: 'ok' });
   });
 
   it('allows requests from the configured frontend origin', () => {
-    return request(app.getHttpServer())
+    return request(testApp.app.getHttpServer())
       .get('/api/health')
-      .set('Origin', 'https://inter-mobility-frontend.vercel.app')
-      .expect(
-        'Access-Control-Allow-Origin',
-        'https://inter-mobility-frontend.vercel.app',
-      )
+      .set('Origin', TEST_FRONTEND_URL)
+      .expect('Access-Control-Allow-Origin', TEST_FRONTEND_URL)
       .expect(200);
   });
 
   it('/api/database/migrations (GET)', async () => {
-    const response = await request(app.getHttpServer())
+    const cookie = await login(testApp.app, ADMIN_EMAIL, TEST_PASSWORDS.admin);
+
+    const response = await request(testApp.app.getHttpServer())
       .get('/api/database/migrations')
+      .set('Cookie', cookie)
       .expect(200);
 
     expect(response.body).toEqual({
@@ -78,8 +61,13 @@ describe('AppController (e2e)', () => {
           timestamp: 1794915858828,
           name: 'CreateRules1794915858828',
         },
+        {
+          id: 4,
+          timestamp: 1796992208608,
+          name: 'CreateUsersAndSessions1796992208608',
+        },
       ],
-      count: 3,
+      count: 4,
     });
   });
 });

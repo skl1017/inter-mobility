@@ -1,0 +1,1429 @@
+openapi: 3.1.0
+info:
+  title: Inter-mobility API
+  version: 0.1.0
+  description: |
+    API de la plateforme de mobilité internationale (projet pédagogique,
+    partenariats fictifs).
+
+    **Spécification cible.** Elle décrit l'API prévue par la documentation
+    (`docs/`) et les issues #35 à #40, #53, #54, #57 et #58. Seules les routes
+    marquées « Disponible » existent aujourd'hui ; les autres sont « Prévue ».
+
+    Conventions :
+
+    - toutes les routes sont préfixées par `/api` et échangent du JSON ;
+    - la session est portée par un cookie `HttpOnly` (`sid`) posé à la
+      connexion ;
+    - les permissions sont vérifiées **côté serveur** : les routes « admin »
+      renvoient `403` à un étudiant, et les routes `/api/me/...` ne
+      travaillent que sur les données du compte connecté, jamais sur un
+      identifiant envoyé par le client ;
+    - les erreurs ont toutes le même format (`Error`), avec le champ en
+      cause pour les erreurs de formulaire.
+
+    À préciser :
+
+    - quelle exécution sert de résultat officiel pour `GET /api/me/result`
+      (ici : la plus récente) ;
+    - les filtres continent, langue et coût du catalogue (#36), qui attendent
+      les données correspondantes (#44) ;
+    - le versionnage des configurations (#38) : pour l'instant, chaque
+      exécution garde une copie immuable de sa configuration.
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:3000
+    description: Développement local (Docker Compose)
+tags:
+  - name: Système
+    description: État de l'API et de la base.
+  - name: Authentification
+    description: Connexion et session (#35). Pas d'inscription publique.
+  - name: Destinations
+    description: Catalogue des 50 universités (#36).
+  - name: Vœux
+    description: Les 5 vœux ordonnés de l'étudiant connecté (#37).
+  - name: Résultat
+    description: Résultat expliqué de l'étudiant connecté (#54).
+  - name: Attributs
+    description: Données des étudiants utilisables par le moteur de règles (admin, #38).
+  - name: Configurations
+    description: Critères, ordre de départage et algorithme (admin, #38).
+  - name: Exécutions
+    description: Affectations, statistiques et rejeu à l'identique (admin, #39, #53, #58).
+
+paths:
+  /api/health:
+    get:
+      tags: [Système]
+      summary: État de l'API
+      description: Disponible. Public.
+      operationId: getHealth
+      security: []
+      responses:
+        "200":
+          description: L'API répond.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+              example:
+                status: ok
+
+  /api/database/migrations:
+    get:
+      tags: [Système]
+      summary: Migrations appliquées à la base
+      description: Disponible. Public pour l'instant ; réservée aux administrateurs une fois l'authentification en place.
+      operationId: getDatabaseMigrations
+      security: []
+      responses:
+        "200":
+          description: Historique des migrations, de la plus ancienne à la plus récente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [migrations, count]
+                properties:
+                  migrations:
+                    type: array
+                    items:
+                      type: object
+                      required: [timestamp, name]
+                      properties:
+                        id:
+                          type: integer
+                        timestamp:
+                          type: integer
+                        name:
+                          type: string
+                  count:
+                    type: integer
+              example:
+                migrations:
+                  - id: 1
+                    timestamp: 1794909100922
+                    name: CreateDestinations1794909100922
+                count: 1
+
+  /api/auth/login:
+    post:
+      tags: [Authentification]
+      summary: Se connecter
+      description: Prévue. Pose le cookie de session `sid` (`HttpOnly`, `Secure` en ligne, `SameSite=Lax`).
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+            example:
+              email: etudiant1@example.org
+              password: un-mot-de-passe
+      responses:
+        "200":
+          description: Connecté.
+          headers:
+            Set-Cookie:
+              description: Cookie de session.
+              schema:
+                type: string
+                example: sid=abc123; Path=/; HttpOnly; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+              example:
+                id: 1
+                email: etudiant1@example.org
+                role: student
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          description: Email ou mot de passe incorrect. Le message ne dit pas lequel des deux.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                statusCode: 401
+                error: Unauthorized
+                message: Email ou mot de passe incorrect.
+
+  /api/auth/logout:
+    post:
+      tags: [Authentification]
+      summary: Se déconnecter
+      description: Prévue. Supprime la session et le cookie.
+      operationId: logout
+      responses:
+        "204":
+          description: Déconnecté.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/auth/me:
+    get:
+      tags: [Authentification]
+      summary: Compte connecté
+      description: Prévue. Permet au frontend de rediriger selon le rôle.
+      operationId: getCurrentUser
+      responses:
+        "200":
+          description: Le compte connecté.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+              example:
+                id: 1001
+                email: admin@example.org
+                role: admin
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/destinations:
+    get:
+      tags: [Destinations]
+      summary: Lister les destinations
+      description: |
+        Prévue. Étudiant et admin. Les filtres se combinent (ET logique).
+        Résultats triés par nom.
+      operationId: listDestinations
+      parameters:
+        - name: country
+          in: query
+          description: Pays, tel qu'affiché (en français).
+          schema:
+            type: string
+          example: Japon
+        - name: englishScore
+          in: query
+          description: Ne garde que les destinations dont le score d'anglais minimum est inférieur ou égal à cette valeur.
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 990
+          example: 800
+        - name: gpa
+          in: query
+          description: Ne garde que les destinations dont le GPA minimum est inférieur ou égal à cette valeur.
+          schema:
+            type: number
+            minimum: 0
+            maximum: 4
+          example: 3.2
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Une page de destinations.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Page"
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Destination"
+              example:
+                items:
+                  - id: 22
+                    name: University of Tokyo
+                    city: Tokyo
+                    country: Japon
+                    latitude: 35.71339
+                    longitude: 139.76232
+                    seats: 13
+                    minGpa: 3.6
+                    minEnglishScore: 925
+                    sourceUrl: https://www.wikidata.org/wiki/Q7842
+                page: 1
+                limit: 20
+                total: 1
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/destinations/{destinationId}:
+    get:
+      tags: [Destinations]
+      summary: Détail d'une destination
+      description: Prévue. Étudiant et admin.
+      operationId: getDestination
+      parameters:
+        - $ref: "#/components/parameters/DestinationId"
+      responses:
+        "200":
+          description: La destination.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Destination"
+              examples:
+                destination:
+                  $ref: "#/components/examples/Destination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/me/wishes:
+    get:
+      tags: [Vœux]
+      summary: Lire mes vœux
+      description: Prévue. Étudiant uniquement. Vœux triés par rang (1 = préféré).
+      operationId: getMyWishes
+      responses:
+        "200":
+          description: Les vœux de l'étudiant connecté (0 à 5).
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 5
+                items:
+                  $ref: "#/components/schemas/Wish"
+              example:
+                - rank: 1
+                  destination:
+                    id: 22
+                    name: University of Tokyo
+                    city: Tokyo
+                    country: Japon
+                - rank: 2
+                  destination:
+                    id: 8
+                    name: KU Leuven
+                    city: Louvain
+                    country: Belgique
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      tags: [Vœux]
+      summary: Enregistrer mes vœux
+      description: |
+        Prévue. Étudiant uniquement. Remplace **tous** les vœux par la liste
+        envoyée : l'ordre de la liste donne le rang. Une seule requête suffit
+        donc pour ajouter, retirer ou réordonner.
+      operationId: replaceMyWishes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WishesRequest"
+            example:
+              destinationIds: [22, 8, 48, 41, 3]
+      responses:
+        "200":
+          description: Vœux enregistrés, dans leur nouvel ordre.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 5
+                items:
+                  $ref: "#/components/schemas/Wish"
+        "400":
+          description: Liste invalide (plus de 5 vœux, doublon, destination inconnue).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                statusCode: 400
+                error: Bad Request
+                message: Les vœux ne sont pas valides.
+                errors:
+                  - field: destinationIds[2]
+                    message: La destination 22 est déjà choisie en vœu 1. Choisissez une autre destination.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/me/result:
+    get:
+      tags: [Résultat]
+      summary: Mon résultat expliqué
+      description: |
+        Prévue. Étudiant uniquement. Résultat de l'étudiant connecté dans la
+        dernière exécution, avec la raison de chaque vœu non obtenu.
+      operationId: getMyResult
+      responses:
+        "200":
+          description: Le résultat de l'étudiant connecté.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentResult"
+              examples:
+                assigned:
+                  $ref: "#/components/examples/StudentResultAssigned"
+                eliminated:
+                  $ref: "#/components/examples/StudentResultEliminated"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Aucune affectation n'a encore été lancée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                statusCode: 404
+                error: Not Found
+                message: Aucun résultat n'est encore disponible.
+
+  /api/attributes:
+    get:
+      tags: [Attributs]
+      summary: Lister les attributs
+      description: Prévue. Admin uniquement.
+      operationId: listAttributes
+      responses:
+        "200":
+          description: Tous les attributs, initiaux et ajoutés.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Attribute"
+              example:
+                - key: gpa
+                  name: Moyenne générale (GPA)
+                  type: number
+                  generation: { min: 0, max: 4 }
+                - key: associative_life
+                  name: Engagement associatif
+                  type: boolean
+                  generation: { probability: 0.3 }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Attributs]
+      summary: Ajouter un attribut et le générer
+      description: |
+        Prévue. Admin uniquement. Définit l'attribut **et** génère sa valeur
+        pour chaque étudiant, dans une seule transaction (étapes 1 et 2 de
+        « Ajouter un critère », `docs/rules-engine.md`). La seed de l'attribut
+        est dérivée de la seed globale et de sa clé : les valeurs existantes ne
+        changent pas.
+
+        Paramètres de génération : `min` et `max` pour `number` et `integer`
+        (entiers pour `integer`), `probability` entre 0 et 1 pour `boolean`.
+      operationId: createAttribute
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Attribute"
+            example:
+              key: motivation
+              name: Lettre de motivation
+              type: integer
+              generation: { min: 0, max: 20 }
+      responses:
+        "201":
+          description: Attribut créé et généré pour tous les étudiants.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attribute"
+        "400":
+          description: Type inconnu ou paramètres de génération invalides.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                statusCode: 400
+                error: Bad Request
+                message: L'attribut n'est pas valide.
+                errors:
+                  - field: generation
+                    message: "Attribut « motivation » : indiquez un minimum et un maximum, le minimum ne dépassant pas le maximum."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Un attribut porte déjà cette clé.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                statusCode: 409
+                error: Conflict
+                message: L'attribut « motivation » existe déjà.
+                errors:
+                  - field: key
+                    message: Cette clé est déjà utilisée. Choisissez une autre clé.
+
+  /api/configurations:
+    get:
+      tags: [Configurations]
+      summary: Lister les configurations
+      description: Prévue. Admin uniquement.
+      operationId: listConfigurations
+      responses:
+        "200":
+          description: Toutes les configurations.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Configuration"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Configurations]
+      summary: Créer une configuration
+      description: |
+        Prévue. Admin uniquement. La configuration est validée côté serveur :
+        chaque critère est complet et référence un attribut existant, et
+        `tieBreakOrder` contient exactement les attributs des critères.
+      operationId: createConfiguration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewConfiguration"
+            examples:
+              configuration:
+                $ref: "#/components/examples/NewConfiguration"
+      responses:
+        "201":
+          description: Configuration créée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Configuration"
+        "400":
+          $ref: "#/components/responses/ConfigurationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/configurations/{configurationId}:
+    get:
+      tags: [Configurations]
+      summary: Détail d'une configuration
+      description: Prévue. Admin uniquement.
+      operationId: getConfiguration
+      parameters:
+        - $ref: "#/components/parameters/ConfigurationId"
+      responses:
+        "200":
+          description: La configuration et ses critères.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Configuration"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Configurations]
+      summary: Supprimer une configuration
+      description: |
+        Prévue. Admin uniquement. Supprime la configuration et ses critères.
+        Les exécutions déjà lancées gardent leur copie des paramètres et
+        restent rejouables.
+      operationId: deleteConfiguration
+      parameters:
+        - $ref: "#/components/parameters/ConfigurationId"
+      responses:
+        "204":
+          description: Configuration supprimée.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/configurations/{configurationId}/duplicate:
+    post:
+      tags: [Configurations]
+      summary: Dupliquer une configuration
+      description: |
+        Prévue. Admin uniquement. Copie les critères et l'ordre de départage
+        sous un nouveau nom, avec éventuellement un autre algorithme. Sert à
+        comparer deux algorithmes sur les mêmes critères.
+      operationId: duplicateConfiguration
+      parameters:
+        - $ref: "#/components/parameters/ConfigurationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                algorithm:
+                  $ref: "#/components/schemas/Algorithm"
+            example:
+              name: Configuration 2027 (glouton)
+              algorithm: greedy-score
+      responses:
+        "201":
+          description: Copie créée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Configuration"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/configurations/{configurationId}/criteria:
+    post:
+      tags: [Configurations]
+      summary: Ajouter un critère
+      description: |
+        Prévue. Admin uniquement. Étape 3 de « Ajouter un critère »
+        (`docs/rules-engine.md`). Le critère est ajouté en dernier dans
+        l'ordre de départage.
+      operationId: addCriterion
+      parameters:
+        - $ref: "#/components/parameters/ConfigurationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Criterion"
+            example:
+              attribute: motivation
+              weight: 0.2
+              divisor: 20
+              threshold:
+                type: minimum
+                value: 10
+      responses:
+        "201":
+          description: Critère ajouté ; renvoie la configuration complète.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Configuration"
+        "400":
+          $ref: "#/components/responses/ConfigurationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: L'attribut est déjà un critère de cette configuration.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                statusCode: 409
+                error: Conflict
+                message: L'attribut « motivation » est déjà un critère de cette configuration.
+
+  /api/configurations/{configurationId}/criteria/{attributeKey}:
+    delete:
+      tags: [Configurations]
+      summary: Retirer un critère
+      description: Prévue. Admin uniquement. Le critère est aussi retiré de l'ordre de départage.
+      operationId: removeCriterion
+      parameters:
+        - $ref: "#/components/parameters/ConfigurationId"
+        - name: attributeKey
+          in: path
+          required: true
+          schema:
+            type: string
+          example: motivation
+      responses:
+        "204":
+          description: Critère retiré.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/executions:
+    get:
+      tags: [Exécutions]
+      summary: Lister les exécutions
+      description: Prévue. Admin uniquement. De la plus récente à la plus ancienne.
+      operationId: listExecutions
+      responses:
+        "200":
+          description: Les exécutions, avec leurs statistiques.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExecutionSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Exécutions]
+      summary: Lancer une affectation
+      description: |
+        Prévue. Admin uniquement. Étape 4 de « Ajouter un critère ». Valide la
+        configuration, puis les données de chaque étudiant, calcule les scores
+        et applique l'algorithme de la configuration. L'exécution sauvegarde
+        une copie de ses paramètres, de ses données d'entrée et de ses
+        résultats : elle n'est plus jamais modifiée.
+
+        Le calcul est synchrone : il se fait en mémoire, en quelques
+        secondes au plus pour 1 000 étudiants.
+      operationId: createExecution
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [configurationId]
+              properties:
+                configurationId:
+                  type: integer
+            example:
+              configurationId: 1
+      responses:
+        "201":
+          description: Exécution terminée et sauvegardée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Execution"
+              examples:
+                execution:
+                  $ref: "#/components/examples/Execution"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: |
+            Données incomplètes : un étudiant n'a pas de valeur pour un
+            critère. Le calcul est refusé plutôt que faussé.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                statusCode: 422
+                error: Unprocessable Entity
+                message: "Étudiant 42 : valeur manquante pour l'attribut « motivation ». Générez l'attribut avant de relancer l'affectation."
+
+  /api/executions/{executionId}:
+    get:
+      tags: [Exécutions]
+      summary: Détail d'une exécution
+      description: Prévue. Admin uniquement. Paramètres copiés et statistiques.
+      operationId: getExecution
+      parameters:
+        - $ref: "#/components/parameters/ExecutionId"
+      responses:
+        "200":
+          description: L'exécution.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Execution"
+              examples:
+                execution:
+                  $ref: "#/components/examples/Execution"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/executions/{executionId}/results:
+    get:
+      tags: [Exécutions]
+      summary: Résultats individuels d'une exécution
+      description: Prévue. Admin uniquement. Résultat expliqué de chaque étudiant, trié par identifiant.
+      operationId: listExecutionResults
+      parameters:
+        - $ref: "#/components/parameters/ExecutionId"
+        - name: outcome
+          in: query
+          description: Ne garder que les étudiants affectés ou non affectés.
+          schema:
+            type: string
+            enum: [assigned, unassigned]
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Une page de résultats.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Page"
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/StudentResult"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/executions/{executionId}/replay:
+    post:
+      tags: [Exécutions]
+      summary: Rejouer une exécution à l'identique
+      description: |
+        Prévue. Admin uniquement. Relance le calcul sur les paramètres et les
+        données **copiés** dans l'exécution (pas sur l'état actuel de la base),
+        puis compare les résultats. `identical` doit toujours valoir `true`.
+        Le rejeu ne crée pas de nouvelle exécution.
+      operationId: replayExecution
+      parameters:
+        - $ref: "#/components/parameters/ExecutionId"
+      responses:
+        "200":
+          description: Rejeu effectué.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [executionId, identical, differences]
+                properties:
+                  executionId:
+                    type: integer
+                  identical:
+                    type: boolean
+                  differences:
+                    type: integer
+                    description: Nombre d'étudiants dont l'affectation diffère.
+              example:
+                executionId: 7
+                identical: true
+                differences: 0
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: sid
+      description: Cookie de session posé par `POST /api/auth/login`.
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Numéro de page, à partir de 1.
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      description: Nombre d'éléments par page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    DestinationId:
+      name: destinationId
+      in: path
+      required: true
+      schema:
+        type: integer
+      example: 22
+    ConfigurationId:
+      name: configurationId
+      in: path
+      required: true
+      schema:
+        type: integer
+      example: 1
+    ExecutionId:
+      name: executionId
+      in: path
+      required: true
+      schema:
+        type: integer
+      example: 7
+
+  responses:
+    ValidationError:
+      description: Données envoyées invalides. Chaque erreur indique le champ en cause et une correction.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            statusCode: 400
+            error: Bad Request
+            message: Les données envoyées ne sont pas valides.
+            errors:
+              - field: email
+                message: Saisissez une adresse email, par exemple nom@example.org.
+    ConfigurationError:
+      description: Configuration invalide (critère incomplet, attribut inconnu, ordre de départage incohérent).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            statusCode: 400
+            error: Bad Request
+            message: La configuration n'est pas valide.
+            errors:
+              - field: criteria[1].attribute
+                message: L'attribut « langue » n'existe pas. Créez-le d'abord, ou choisissez un attribut existant.
+    Unauthorized:
+      description: Pas de session valide. Se connecter.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            statusCode: 401
+            error: Unauthorized
+            message: Connectez-vous pour accéder à cette page.
+    Forbidden:
+      description: Rôle insuffisant (par exemple un étudiant sur une route admin).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            statusCode: 403
+            error: Forbidden
+            message: Vous n'avez pas accès à cette ressource.
+    NotFound:
+      description: Ressource inexistante.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            statusCode: 404
+            error: Not Found
+            message: Ressource introuvable.
+
+  schemas:
+    Error:
+      type: object
+      description: Format unique des erreurs (#40). Le message ne contient jamais d'information sensible.
+      required: [statusCode, error, message]
+      properties:
+        statusCode:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+          description: Message lisible, en français.
+        errors:
+          type: array
+          description: Erreurs de formulaire, liées à leur champ, avec une suggestion de correction.
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+
+    Page:
+      type: object
+      required: [page, limit, total]
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+          description: Nombre total d'éléments, toutes pages confondues.
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 1
+
+    User:
+      type: object
+      required: [id, email, role]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [student, admin]
+
+    Destination:
+      type: object
+      description: Université du catalogue. Identité et coordonnées réelles et sourcées ; places et conditions d'accès fictives.
+      required: [id, name, city, country, latitude, longitude, seats, minGpa, minEnglishScore, sourceUrl]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        seats:
+          type: integer
+          minimum: 1
+        minGpa:
+          type: number
+          minimum: 0
+          maximum: 4
+        minEnglishScore:
+          type: integer
+          minimum: 0
+          maximum: 990
+        sourceUrl:
+          type: string
+          format: uri
+          description: Fiche Wikidata dont proviennent le nom, le pays et les coordonnées.
+
+    DestinationSummary:
+      type: object
+      required: [id, name, city, country]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+
+    Wish:
+      type: object
+      required: [rank, destination]
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+          maximum: 5
+        destination:
+          $ref: "#/components/schemas/DestinationSummary"
+
+    WishesRequest:
+      type: object
+      required: [destinationIds]
+      properties:
+        destinationIds:
+          type: array
+          description: Destinations par ordre de préférence. Pas de doublon, 5 au plus.
+          maxItems: 5
+          uniqueItems: true
+          items:
+            type: integer
+
+    Attribute:
+      type: object
+      required: [key, name, type, generation]
+      properties:
+        key:
+          type: string
+          description: Clé dans la map `attributes` des étudiants. Unique, non modifiable.
+          pattern: "^[a-z][a-z0-9_]*$"
+        name:
+          type: string
+          minLength: 1
+        type:
+          type: string
+          enum: [number, integer, boolean]
+        generation:
+          type: object
+          description: Paramètres du générateur.
+          properties:
+            min:
+              type: number
+            max:
+              type: number
+            probability:
+              type: number
+              minimum: 0
+              maximum: 1
+          additionalProperties: false
+
+    Algorithm:
+      type: string
+      enum: [gale-shapley, greedy-score]
+      description: |
+        `gale-shapley` : mariages stables, proposé par les étudiants.
+        `greedy-score` : glouton par score (#57, prévu).
+
+    Threshold:
+      type: object
+      description: Seuil éliminatoire, en valeur brute.
+      required: [type, value]
+      properties:
+        type:
+          type: string
+          enum: [minimum, maximum]
+        value:
+          type: number
+
+    Criterion:
+      type: object
+      required: [attribute, weight, divisor]
+      properties:
+        attribute:
+          type: string
+          description: Clé d'un attribut existant.
+        weight:
+          type: number
+          description: Importance dans le score ; négatif si une valeur haute est défavorable.
+        divisor:
+          type: number
+          exclusiveMinimum: 0
+          description: Ramène la valeur entre 0 et 1.
+        threshold:
+          $ref: "#/components/schemas/Threshold"
+
+    NewConfiguration:
+      type: object
+      required: [name, algorithm, criteria, tieBreakOrder]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        algorithm:
+          $ref: "#/components/schemas/Algorithm"
+        criteria:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/Criterion"
+        tieBreakOrder:
+          type: array
+          description: Clés des attributs des critères, dans l'ordre de départage. Chaque critère y figure une fois.
+          uniqueItems: true
+          items:
+            type: string
+
+    Configuration:
+      allOf:
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+        - $ref: "#/components/schemas/NewConfiguration"
+
+    Statistics:
+      type: object
+      description: Indicateurs du comparatif (#58).
+      required: [studentCount, assignedCount, eliminatedCount, firstChoiceRate, unassignedRate, averageRank, blockingPairs, durationMs]
+      properties:
+        studentCount:
+          type: integer
+        assignedCount:
+          type: integer
+        eliminatedCount:
+          type: integer
+          description: Étudiants écartés par un seuil.
+        firstChoiceRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Part des étudiants qui obtiennent leur vœu 1.
+        unassignedRate:
+          type: number
+          minimum: 0
+          maximum: 1
+        averageRank:
+          type: [number, "null"]
+          description: Rang moyen du vœu obtenu, parmi les étudiants affectés.
+        blockingPairs:
+          type: integer
+          description: Nombre de paires bloquantes ; 0 si l'affectation est stable.
+        durationMs:
+          type: integer
+          description: Temps de calcul, en millisecondes.
+
+    ExecutionSummary:
+      type: object
+      required: [id, configurationId, configurationName, algorithm, createdAt, statistics]
+      properties:
+        id:
+          type: integer
+        configurationId:
+          type: [integer, "null"]
+          description: "`null` si la configuration a été supprimée depuis."
+        configurationName:
+          type: string
+        algorithm:
+          $ref: "#/components/schemas/Algorithm"
+        createdAt:
+          type: string
+          format: date-time
+        statistics:
+          $ref: "#/components/schemas/Statistics"
+
+    Execution:
+      allOf:
+        - $ref: "#/components/schemas/ExecutionSummary"
+        - type: object
+          required: [parameters]
+          properties:
+            parameters:
+              $ref: "#/components/schemas/NewConfiguration"
+              description: Copie de la configuration au moment du lancement.
+
+    Reason:
+      type: object
+      description: Raison d'un vœu non obtenu. `code` pour le frontend, `message` en langage simple.
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [threshold_not_met, destination_full, better_wish_assigned]
+          description: |
+            `threshold_not_met` : écarté par un seuil (`attribute` indique lequel).
+            `destination_full` : places prises par des étudiants mieux classés.
+            `better_wish_assigned` : un vœu mieux classé a été obtenu.
+        message:
+          type: string
+        attribute:
+          type: string
+          description: Attribut du seuil en cause (`threshold_not_met` uniquement).
+
+    WishOutcome:
+      type: object
+      required: [rank, destination, obtained]
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+          maximum: 5
+        destination:
+          $ref: "#/components/schemas/DestinationSummary"
+        obtained:
+          type: boolean
+        reason:
+          oneOf:
+            - $ref: "#/components/schemas/Reason"
+            - type: "null"
+          description: "`null` si le vœu est obtenu."
+
+    StudentResult:
+      type: object
+      required: [studentId, executionId, eliminated, score, destination, wishes]
+      properties:
+        studentId:
+          type: integer
+        executionId:
+          type: integer
+        eliminated:
+          type: boolean
+          description: Écarté par un seuil avant l'affectation.
+        score:
+          type: [number, "null"]
+          description: Score calculé ; `null` si l'étudiant est écarté.
+        destination:
+          oneOf:
+            - $ref: "#/components/schemas/DestinationSummary"
+            - type: "null"
+          description: Destination obtenue ; `null` si l'étudiant n'est pas affecté.
+        wishes:
+          type: array
+          items:
+            $ref: "#/components/schemas/WishOutcome"
+
+  examples:
+    Destination:
+      summary: Une destination
+      value:
+        id: 22
+        name: University of Tokyo
+        city: Tokyo
+        country: Japon
+        latitude: 35.71339
+        longitude: 139.76232
+        seats: 13
+        minGpa: 3.6
+        minEnglishScore: 925
+        sourceUrl: https://www.wikidata.org/wiki/Q7842
+    NewConfiguration:
+      summary: Configuration de « docs/rules-engine.md »
+      value:
+        name: Configuration 2027
+        algorithm: gale-shapley
+        criteria:
+          - attribute: gpa
+            weight: 0.5
+            divisor: 4
+          - attribute: english_score
+            weight: 0.3
+            divisor: 990
+            threshold: { type: minimum, value: 600 }
+          - attribute: associative_life
+            weight: 0.2
+            divisor: 1
+          - attribute: absences
+            weight: -0.1
+            divisor: 20
+            threshold: { type: maximum, value: 10 }
+        tieBreakOrder: [gpa, english_score, absences, associative_life]
+    Execution:
+      summary: Une exécution
+      value:
+        id: 7
+        configurationId: 1
+        configurationName: Configuration 2027
+        algorithm: gale-shapley
+        createdAt: "2027-01-04T10:15:00Z"
+        statistics:
+          studentCount: 1000
+          assignedCount: 712
+          eliminatedCount: 251
+          firstChoiceRate: 0.31
+          unassignedRate: 0.288
+          averageRank: 2.1
+          blockingPairs: 0
+          durationMs: 140
+        parameters:
+          name: Configuration 2027
+          algorithm: gale-shapley
+          criteria:
+            - attribute: gpa
+              weight: 0.5
+              divisor: 4
+          tieBreakOrder: [gpa]
+    StudentResultAssigned:
+      summary: Étudiant affecté sur son vœu 2
+      value:
+        studentId: 42
+        executionId: 7
+        eliminated: false
+        score: 0.807
+        destination: { id: 8, name: KU Leuven, city: Louvain, country: Belgique }
+        wishes:
+          - rank: 1
+            destination: { id: 22, name: University of Tokyo, city: Tokyo, country: Japon }
+            obtained: false
+            reason:
+              code: destination_full
+              message: "Vœu 1 refusé : toutes les places ont été attribuées à des étudiants mieux classés."
+          - rank: 2
+            destination: { id: 8, name: KU Leuven, city: Louvain, country: Belgique }
+            obtained: true
+            reason: null
+          - rank: 3
+            destination: { id: 48, name: University of Cape Town, city: Le Cap, country: Afrique du Sud }
+            obtained: false
+            reason:
+              code: better_wish_assigned
+              message: "Vœu 3 non examiné : vous avez obtenu votre vœu 2."
+    StudentResultEliminated:
+      summary: Étudiant écarté par un seuil
+      value:
+        studentId: 57
+        executionId: 7
+        eliminated: true
+        score: null
+        destination: null
+        wishes:
+          - rank: 1
+            destination: { id: 22, name: University of Tokyo, city: Tokyo, country: Japon }
+            obtained: false
+            reason:
+              code: threshold_not_met
+              attribute: english_score
+              message: "Vœu 1 refusé : niveau d'anglais insuffisant (minimum 600)."
+
+security:
+  - session: []

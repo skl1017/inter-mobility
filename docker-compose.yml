@@ -1,39 +1,14 @@
+# Shared by dev and prod. The database is provided by the environment:
+# a local container in docker-compose.override.yml (dev, loaded
+# automatically), an external DATABASE_URL in docker-compose.prod.yml.
 services:
-  postgres:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-inter_mobility}
-    ports:
-      - "127.0.0.1:5432:5432"
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\"",
-        ]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
   backend:
     build:
       context: ./backend
-    command: npm run start:dev
     environment:
       PORT: 3000
-      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-inter_mobility}
     ports:
       - "127.0.0.1:3000:3000"
-    volumes:
-      - ./backend:/app
-      - backend-node-modules:/app/node_modules
-    depends_on:
-      postgres:
-        condition: service_healthy
     healthcheck:
       test:
         [
@@ -46,24 +21,3 @@ services:
       timeout: 5s
       retries: 20
       start_period: 30s
-
-  frontend:
-    build:
-      context: ./frontend
-    command: npm run dev -- --host 0.0.0.0
-    environment:
-      API_PROXY_TARGET: http://backend:3000
-      DOCKER_ENV: "true"
-    ports:
-      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
-    volumes:
-      - ./frontend:/app
-      - frontend-node-modules:/app/node_modules
-    depends_on:
-      backend:
-        condition: service_healthy
-
-volumes:
-  postgres-data:
-  backend-node-modules:
-  frontend-node-modules:

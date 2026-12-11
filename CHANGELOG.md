@@ -21,8 +21,15 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Entités `Student` (attributs en `jsonb`) et `Wish`, et leur migration.
 - Entités `Attribute`, `Configuration` et `Criterion` du moteur de règles, et leur migration.
 - Algorithme de Gale-Shapley, proposé par les étudiants.
+- Détection des paires bloquantes pour vérifier la stabilité d'une affectation.
 - Calcul du score, des éliminations par seuil et du départage des étudiants.
 - Validation de la configuration des critères et des données des étudiants avant calcul.
+- Générateur reproductible des étudiants et de leurs 5 vœux, avec une seed par attribut.
+- Données des 50 destinations réelles (nom, ville, pays, coordonnées), sourcées sur Wikidata.
+- Conditions d'accès fictives des destinations (places, GPA et score d'anglais minimum), selon trois niveaux de sélectivité.
+- Commande `npm run seed` qui charge les destinations et les 1 000 étudiants générés dans la base, en local comme en ligne.
+- Ajout d'un critère sans modifier le code : définition et génération d'un attribut, ajout du critère avec contrôle côté serveur, relance de l'affectation avec Gale-Shapley.
+- Séparation dev et prod avec Docker Compose : PostgreSQL local et frontend dans le fichier override (dev), base externe via `DATABASE_URL` en prod, image backend de production multi-stage.
 
 ## [0.1.0] - 2026-11-10
 

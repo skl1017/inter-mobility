@@ -1,35 +1,14 @@
-# Shared by dev and prod. Dev settings are in docker-compose.override.yml
-# (loaded automatically), prod settings in docker-compose.prod.yml.
+# Shared by dev and prod. The database is provided by the environment:
+# a local container in docker-compose.override.yml (dev, loaded
+# automatically), an external DATABASE_URL in docker-compose.prod.yml.
 services:
-  postgres:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-inter_mobility}
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\"",
-        ]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
   backend:
     build:
       context: ./backend
     environment:
       PORT: 3000
-      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-inter_mobility}
     ports:
       - "127.0.0.1:3000:3000"
-    depends_on:
-      postgres:
-        condition: service_healthy
     healthcheck:
       test:
         [
@@ -42,6 +21,3 @@ services:
       timeout: 5s
       retries: 20
       start_period: 30s
-
-volumes:
-  postgres-data:

@@ -47,9 +47,12 @@ La configuration est répartie en trois fichiers :
 
 | Fichier | Rôle |
 | --- | --- |
-| `docker-compose.yml` | Commun : PostgreSQL et backend |
-| `docker-compose.override.yml` | Dev, chargé automatiquement : sources montées, rechargement à chaud, frontend, port PostgreSQL publié |
-| `docker-compose.prod.yml` | Prod, chargé explicitement : image compilée, redémarrage automatique, mot de passe PostgreSQL obligatoire |
+| `docker-compose.yml` | Commun : le backend, sans base de données |
+| `docker-compose.override.yml` | Dev, chargé automatiquement : PostgreSQL local, sources montées, rechargement à chaud, frontend |
+| `docker-compose.prod.yml` | Prod, chargé explicitement : image compilée, redémarrage automatique, `DATABASE_URL` obligatoire |
+
+La base dépend de l'environnement : un conteneur PostgreSQL en dev, une base
+hébergée (Neon) en prod. Le backend ne connaît que `DATABASE_URL`.
 
 Le `Dockerfile` du backend a deux cibles : `dev` (`npm run start:dev`) et
 `prod` (code compilé et dépendances de production uniquement, `node dist/main`).
@@ -62,8 +65,10 @@ Le `Dockerfile` du backend a deux cibles : `dev` (`npm run start:dev`) et
 | Prod | `docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d` |
 | Voir la configuration fusionnée | remplacer `up ...` par `config` |
 
-Le service `frontend` n'existe qu'en dev. En ligne, la base est hébergée sur
-Neon : on renseigne alors `DATABASE_URL` sans lancer le service `postgres`.
+Les services `postgres` et `frontend` n'existent qu'en dev. En prod,
+`DATABASE_URL` (et si besoin `DATABASE_URL_UNPOOLED`) est lue dans
+l'environnement ou dans le `.env` à la racine ; le lancement échoue si elle
+est absente.
 
 ### Remplir la base depuis le conteneur
 

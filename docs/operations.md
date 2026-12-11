@@ -179,6 +179,9 @@ locale ou la base en ligne selon l'URL fournie.
 - Les attributs sont **conservés** : les attributs initiaux sont ajoutés s'ils
   manquent, et un attribut ajouté par l'administration reçoit lui aussi ses
   valeurs générées.
+- Les configurations sont **conservées** : la configuration par défaut (voir
+  [Moteur de règles](rules-engine.md#configuration-par-défaut)) est ajoutée
+  si elle n'existe pas.
 
 Avec Docker Compose, lancer la commande depuis la machine hôte, une fois
 PostgreSQL démarré :

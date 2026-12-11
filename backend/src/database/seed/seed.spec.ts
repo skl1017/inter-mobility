@@ -11,9 +11,15 @@ import { Configuration } from '../../rules/configuration.entity.js';
 import { Criterion } from '../../rules/criterion.entity.js';
 import { Student } from '../../students/student.entity.js';
 import argon2 from 'argon2';
+import { AssignmentsService } from '../../assignments/assignments.service.js';
 import { Wish } from '../../students/wish.entity.js';
 import { User } from '../../users/user.entity.js';
-import { ADMIN_EMAIL, seedDatabase, studentEmail } from './seed.js';
+import {
+  ADMIN_EMAIL,
+  DEFAULT_CONFIGURATION,
+  seedDatabase,
+  studentEmail,
+} from './seed.js';
 
 describe('seedDatabase', () => {
   let database: TestDatabase;
@@ -67,6 +73,7 @@ describe('seedDatabase', () => {
       students: 1000,
       wishes: 5000,
       accounts: 1001,
+      configurations: 1,
     });
     expect(await dataSource.getRepository(Wish).count()).toBe(5000);
   });
@@ -92,6 +99,67 @@ describe('seedDatabase', () => {
     const admin = await users.findOneByOrFail({ email: ADMIN_EMAIL });
     expect(admin.role).toBe('admin');
     expect(await users.countBy({ role: 'admin' })).toBe(1);
+  });
+
+  it('creates the default configuration, ready to run an assignment', async () => {
+    const configuration = await dataSource
+      .getRepository(Configuration)
+      .findOneOrFail({
+        where: { name: DEFAULT_CONFIGURATION.name },
+        relations: { criteria: true },
+      });
+
+    expect(
+      configuration.criteria
+        .sort((a, b) => a.tieBreakRank - b.tieBreakRank)
+        .map(({ attributeKey, weight, thresholdType, thresholdValue }) => ({
+          attributeKey,
+          weight,
+          thresholdType,
+          thresholdValue,
+        })),
+    ).toEqual([
+      {
+        attributeKey: 'gpa',
+        weight: 0.5,
+        thresholdType: null,
+        thresholdValue: null,
+      },
+      {
+        attributeKey: 'english_score',
+        weight: 0.3,
+        thresholdType: 'minimum',
+        thresholdValue: 600,
+      },
+      {
+        attributeKey: 'absences',
+        weight: -0.1,
+        thresholdType: 'maximum',
+        thresholdValue: 10,
+      },
+      {
+        attributeKey: 'associative_life',
+        weight: 0.2,
+        thresholdType: null,
+        thresholdValue: null,
+      },
+    ]);
+    const { assignment } = await new AssignmentsService(dataSource).run(
+      configuration.id,
+    );
+    expect(assignment.size).toBe(1000);
+  });
+
+  it('keeps the default configuration as the admin changed it', async () => {
+    const criteria = dataSource.getRepository(Criterion);
+    await criteria.update({ attributeKey: 'gpa' }, { weight: 0.8 });
+
+    const summary = await seed();
+
+    expect(summary.configurations).toBe(1);
+    expect(
+      (await criteria.findOneByOrFail({ attributeKey: 'gpa' })).weight,
+    ).toBe(0.8);
   });
 
   it('stores only argon2 hashes of the passwords', async () => {

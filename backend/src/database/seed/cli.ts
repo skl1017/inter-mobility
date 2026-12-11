@@ -25,7 +25,7 @@ await dataSource.initialize();
 try {
   const summary = await seedDatabase(dataSource, { passwords });
   console.log(
-    `Base remplie : ${summary.destinations} destinations, ${summary.attributes} attributs, ${summary.students} étudiants, ${summary.wishes} vœux, ${summary.accounts} comptes.`,
+    `Base remplie : ${summary.destinations} destinations, ${summary.attributes} attributs, ${summary.students} étudiants, ${summary.wishes} vœux, ${summary.accounts} comptes, ${summary.configurations} configuration(s).`,
   );
   console.log(
     `Comptes : ${studentEmail(1)} à ${studentEmail(summary.students)}, et ${ADMIN_EMAIL}.`,

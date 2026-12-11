@@ -34,6 +34,20 @@ Les étudiants éliminés par un seuil ne reçoivent aucune destination. Les
 conditions propres à chaque destination (GPA et score d'anglais minimum) ne
 sont pas encore appliquées.
 
+## Configuration par défaut
+
+Le seed crée une configuration « Configuration par défaut » qui reprend
+l'exemple ci-dessous (Gale-Shapley, quatre critères, seuils sur l'anglais et
+les absences). Elle permet de lancer une affectation dès le seed, avant que
+l'administration ait défini ses propres règles. Elle n'est créée que si elle
+n'existe pas : relancer le seed ne l'écrase pas.
+
+Avec les valeurs actuelles, tirées uniformément, ses deux seuils écartent
+environ 80 % des étudiants (61 % ont moins de 600 en anglais, 48 % plus de
+10 absences). Une distribution plus réaliste des valeurs (voir
+[Données](data.md#à-préciser)) ou des seuils plus bas rendront la démonstration
+plus parlante.
+
 ## Format de configuration envisagé
 
 ```json

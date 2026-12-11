@@ -33,6 +33,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Spécification OpenAPI cible de l'API (`docs/openapi.yaml`) : routes, permissions, format des erreurs et exemples.
 - Séparation dev et prod avec Docker Compose : PostgreSQL local et frontend dans le fichier override (dev), base externe via `DATABASE_URL` en prod, image backend de production multi-stage.
 - Authentification par session (cookie `HttpOnly`) et rôles étudiant et administrateur : connexion, déconnexion, compte connecté, garde globale et décorateur `@Roles`. Le seed crée un compte par étudiant et un compte administrateur.
+- Configuration par défaut créée par le seed (exemple de `docs/rules-engine.md`), pour lancer une affectation sans attendre l'écran d'administration.
 
 ### Changed
 

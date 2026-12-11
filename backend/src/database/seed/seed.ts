@@ -2,6 +2,8 @@ import argon2 from 'argon2';
 import type { DataSource } from 'typeorm';
 import { Destination } from '../../destinations/destination.entity.js';
 import { Attribute } from '../../rules/attribute.entity.js';
+import { Configuration } from '../../rules/configuration.entity.js';
+import { Criterion } from '../../rules/criterion.entity.js';
 import {
   INITIAL_ATTRIBUTES,
   generateStudents,
@@ -23,6 +25,32 @@ export function studentEmail(n: number): string {
   return `etudiant${n}@${ACCOUNT_DOMAIN}`;
 }
 
+// Example configuration of docs/rules-engine.md, so an assignment can be run
+// right after the seed. The admin can change it or create others.
+export const DEFAULT_CONFIGURATION = {
+  name: 'Configuration par défaut',
+  algorithm: 'gale-shapley',
+  // In tie-break order.
+  criteria: [
+    { attributeKey: 'gpa', weight: 0.5, divisor: 4 },
+    {
+      attributeKey: 'english_score',
+      weight: 0.3,
+      divisor: 990,
+      thresholdType: 'minimum' as const,
+      thresholdValue: 600,
+    },
+    {
+      attributeKey: 'absences',
+      weight: -0.1,
+      divisor: 20,
+      thresholdType: 'maximum' as const,
+      thresholdValue: 10,
+    },
+    { attributeKey: 'associative_life', weight: 0.2, divisor: 1 },
+  ],
+};
+
 // Demo passwords, read from the environment by the seed command.
 export type SeedPasswords = { student: string; admin: string };
 
@@ -32,12 +60,14 @@ export type SeedSummary = {
   students: number;
   wishes: number;
   accounts: number;
+  configurations: number;
 };
 
 // Replaces destinations, students, wishes and accounts with the reference
 // data, in a single transaction. Attributes are kept: the initial ones are
 // added if missing, and every attribute (admin-added ones too) gets generated
 // values. Every student gets an account, plus one admin account.
+// Configurations are kept too: the default one is added if missing.
 export async function seedDatabase(
   dataSource: DataSource,
   {
@@ -76,6 +106,26 @@ export async function seedDatabase(
       .orIgnore()
       .execute();
     const attributes = await manager.find(Attribute);
+
+    if (
+      !(await manager.existsBy(Configuration, {
+        name: DEFAULT_CONFIGURATION.name,
+      }))
+    ) {
+      const { name, algorithm, criteria } = DEFAULT_CONFIGURATION;
+      const { identifiers } = await manager.insert(Configuration, {
+        name,
+        algorithm,
+      });
+      await manager.insert(
+        Criterion,
+        criteria.map((criterion, index) => ({
+          ...criterion,
+          configurationId: identifiers[0].id as number,
+          tieBreakRank: index + 1,
+        })),
+      );
+    }
 
     const generated = generateStudents({
       seed,
@@ -118,6 +168,7 @@ export async function seedDatabase(
       students: generated.length,
       wishes: wishes.length,
       accounts: insertedUsers.identifiers.length + 1,
+      configurations: await manager.count(Configuration),
     };
   });
 }

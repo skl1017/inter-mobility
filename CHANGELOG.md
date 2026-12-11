@@ -6,6 +6,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Added
+
+- Route d'administration `POST /api/simulations` qui lance une affectation avec une configuration et renvoie ses statistiques et le résultat de chaque étudiant.
+
 ## [0.2.0] - 2026-12-11
 
 Version du Suivi 2 : cœur technique (générateur, moteur de règles, Gale-Shapley), authentification et déploiement continu.

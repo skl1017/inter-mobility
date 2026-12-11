@@ -2,6 +2,7 @@ import { DataSource } from 'typeorm';
 import {
   migrations,
   startTestDatabase,
+  TEST_PASSWORDS,
   TestDatabase,
 } from '../../test/database.js';
 import { AssignmentsService } from '../assignments/assignments.service.js';
@@ -9,6 +10,7 @@ import { seedDatabase } from '../database/seed/seed.js';
 import { Destination } from '../destinations/destination.entity.js';
 import { Student } from '../students/student.entity.js';
 import { Wish } from '../students/wish.entity.js';
+import { User } from '../users/user.entity.js';
 import { Attribute } from './attribute.entity.js';
 import { Configuration } from './configuration.entity.js';
 import { Criterion } from './criterion.entity.js';
@@ -35,11 +37,12 @@ describe('Adding a criterion without changing the code', () => {
         Attribute,
         Configuration,
         Criterion,
+        User,
       ],
     });
     await dataSource.initialize();
     await dataSource.runMigrations();
-    await seedDatabase(dataSource);
+    await seedDatabase(dataSource, { passwords: TEST_PASSWORDS });
 
     rules = new RulesService(dataSource);
     assignments = new AssignmentsService(dataSource);

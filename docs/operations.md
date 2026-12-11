@@ -18,6 +18,8 @@ commité.
 | `POSTGRES_DB` | Nom de la base locale (Docker Compose) | `inter_mobility` |
 | `DATABASE_URL` | Connexion PostgreSQL poolée pour l'API | Connexion fournie par Neon |
 | `DATABASE_URL_UNPOOLED` | Connexion PostgreSQL directe pour les migrations | Connexion fournie par Neon |
+| `SEED_STUDENT_PASSWORD` | Mot de passe commun des comptes étudiants, posé par le seed | `etudiant-local` (en local seulement) |
+| `SEED_ADMIN_PASSWORD` | Mot de passe du compte administrateur, posé par le seed | `admin-local` (en local seulement) |
 
 Les secrets du pipeline (clés, mots de passe) sont dans les **secrets GitHub**, jamais dans le code. Les variables préfixées `VITE_` du frontend sont visibles dans le navigateur : elles ne contiennent jamais de secret.
 
@@ -73,8 +75,8 @@ Les migrations en attente sont appliquées au démarrage du backend avec
 | `npm run migration:revert` | Annule la dernière migration appliquée |
 
 Pour vérifier l'historique de la base utilisée par l'API, appeler
-`GET /api/database/migrations`. La réponse contient les migrations appliquées
-avec leur identifiant, leur horodatage et leur nom.
+`GET /api/database/migrations` connecté en administrateur. La réponse contient
+les migrations appliquées avec leur identifiant, leur horodatage et leur nom.
 
 Les tests utilisent PGlite, un PostgreSQL embarqué dans le processus : ils appliquent les vraies migrations sans Docker ni réseau.
 
@@ -86,8 +88,16 @@ les 50 destinations de `src/database/seed/destinations.json` et génère les
 `DATABASE_URL_UNPOOLED`, sinon `DATABASE_URL` : la même commande remplit la base
 locale ou la base en ligne selon l'URL fournie.
 
-- Les destinations, étudiants et vœux existants sont **remplacés**, dans une
-  seule transaction : relancer la commande redonne exactement la même base.
+- Les destinations, étudiants, vœux et comptes existants sont **remplacés**,
+  dans une seule transaction : relancer la commande redonne exactement la même
+  base (seuls les hachages des mots de passe changent, à cause de leur sel
+  aléatoire). Les sessions ouvertes sont fermées.
+- Chaque étudiant reçoit un compte `etudiantN@inter-mobility.example` (N de 1
+  à 1 000, comme son identifiant), avec le mot de passe
+  `SEED_STUDENT_PASSWORD`. Un compte administrateur
+  `admin@inter-mobility.example` est créé avec `SEED_ADMIN_PASSWORD`. La
+  commande échoue si l'une de ces variables manque. Le domaine
+  `.example` est réservé : aucune adresse ne reçoit de courrier.
 - Les attributs sont **conservés** : les attributs initiaux sont ajoutés s'ils
   manquent, et un attribut ajouté par l'administration reçoit lui aussi ses
   valeurs générées.
@@ -99,6 +109,21 @@ PostgreSQL démarré :
 cd backend
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/inter_mobility npm run seed
 ```
+
+Les mots de passe sont lus dans `backend/.env` (voir `.env.example`). En ligne,
+choisir des mots de passe forts et différents des valeurs d'exemple.
+
+## Authentification
+
+Connexion par `POST /api/auth/login` (email et mot de passe), qui pose un cookie
+de session `sid` : `HttpOnly`, `SameSite=Lax`, `Secure` en production, valable
+8 heures. `POST /api/auth/logout` ferme la session, `GET /api/auth/me` renvoie
+le compte connecté. Les choix sont justifiés dans
+l'[ADR 0006](adr/0006-authentication.md).
+
+Toutes les routes exigent une session, sauf celles marquées `@Public()`
+(connexion, `GET /api/health`). `@Roles('admin')` réserve une route aux
+administrateurs : un étudiant reçoit `403`, un visiteur sans session `401`.
 
 ## Intégration continue (CI)
 

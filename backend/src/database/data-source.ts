@@ -2,11 +2,13 @@ import { DataSource, DataSourceOptions } from 'typeorm';
 import { CreateDestinations1794909100922 } from './migrations/1794909100922-CreateDestinations.js';
 import { CreateStudentsAndWishes1794911230292 } from './migrations/1794911230292-CreateStudentsAndWishes.js';
 import { CreateRules1794915858828 } from './migrations/1794915858828-CreateRules.js';
+import { CreateUsersAndSessions1796992208608 } from './migrations/1796992208608-CreateUsersAndSessions.js';
 
 export const migrations = [
   CreateDestinations1794909100922,
   CreateStudentsAndWishes1794911230292,
   CreateRules1794915858828,
+  CreateUsersAndSessions1796992208608,
 ];
 
 // Shared by the Nest app and TypeORM CLI; entity paths resolve from compiled dist/.

@@ -5,6 +5,9 @@ import { migrations } from '../src/database/data-source.js';
 // Share the application's migration registry with database integration tests.
 export { migrations };
 
+// Demo passwords given to the seed in tests.
+export const TEST_PASSWORDS = { student: 'student-test', admin: 'admin-test' };
+
 export interface TestDatabase {
   url: string;
   stop: () => Promise<void>;

@@ -136,7 +136,7 @@ backend/src/
 
 - **CI** (`.github/workflows/CI.yaml`) : à chaque PR vers `dev` et `main` : lint, tests, build, pour `backend/` et `frontend/`.
 - **CD** : sur push (c'est-à-dire un merge), jamais à l'ouverture d'une PR.
-  - `.github/workflows/deploy.yaml` : déploiement de l'API puis du frontend sur Vercel, sur push sur `main` (ADR 0007).
+  - `.github/workflows/deploy.yaml` : déploiement de l'API puis du frontend sur Vercel, sur push sur `main` (ADR 0008).
   - `.github/workflows/CD.yaml` : sur push sur `main`, copie vers le dépôt de rendu.
 - Les secrets du pipeline sont dans les secrets GitHub.
 

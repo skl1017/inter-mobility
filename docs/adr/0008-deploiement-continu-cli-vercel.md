@@ -1,4 +1,4 @@
-# ADR 0007 : Déploiement continu par la CLI Vercel depuis GitHub Actions
+# ADR 0008 : Déploiement continu par la CLI Vercel depuis GitHub Actions
 
 - **Date** : 2026-12-11
 - **Statut** : Accepté

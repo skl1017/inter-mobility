@@ -119,7 +119,7 @@ Les tests utilisent PGlite, un PostgreSQL embarqué dans le processus : ils appl
 
 Le dépôt se déploie comme deux projets Vercel, un par répertoire. Ils ne sont
 pas reliés au dépôt Git : c'est GitHub Actions qui les déploie (voir
-[Déploiement continu](#déploiement-continu-cd) et l'[ADR 0007](adr/0007-deploiement-continu-cli-vercel.md)).
+[Déploiement continu](#déploiement-continu-cd) et l'[ADR 0008](adr/0008-deploiement-continu-cli-vercel.md)).
 Pour créer un projet, lancer `npx vercel link` dans son répertoire ; le dossier
 `.vercel/` ainsi créé est ignoré par Git.
 
@@ -198,7 +198,7 @@ Deux workflows, déclenchés par un push (c'est-à-dire un merge), jamais par l'
 | `CD.yaml`     | push sur `main`  | `mirror` : copie du dépôt vers le dépôt de rendu de l'école, avec la clé SSH du secret `GIT_SSH_PRIVATE_KEY` |
 | `deploy.yaml` | push sur `main` | Deploy API to Vercel, puis Deploy frontend to Vercel                                                  |
 
-Chaque job de `deploy.yaml` lance `vercel pull`, `vercel build --prod` (build et, pour l'API, migrations) et `vercel deploy --prebuilt --prod` : la production suit `main`. `dev` n'est pas déployée ([ADR 0007](adr/0007-deploiement-continu-cli-vercel.md)).
+Chaque job de `deploy.yaml` lance `vercel pull`, `vercel build --prod` (build et, pour l'API, migrations) et `vercel deploy --prebuilt --prod` : la production suit `main`. `dev` n'est pas déployée ([ADR 0008](adr/0008-deploiement-continu-cli-vercel.md)).
 
 L'API est déployée avant le frontend, car son build applique les migrations de la base.
 

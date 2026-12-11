@@ -1,0 +1,12 @@
+# Production: docker compose -f docker-compose.yml -f docker-compose.prod.yml up
+# The database is hosted elsewhere (Neon): its URLs come from the environment.
+services:
+  backend:
+    build:
+      target: prod
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required in production}
+      # Direct connection used for migrations. No value: passed only when set,
+      # otherwise the backend falls back to DATABASE_URL.
+      DATABASE_URL_UNPOOLED:
+    restart: unless-stopped

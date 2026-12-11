@@ -41,6 +41,47 @@ Les données de la base persistent dans le volume `postgres-data`. Pour arrêter
 les services sans effacer ces données : `docker compose down`. Pour tout
 supprimer, y compris les données PostgreSQL : `docker compose down -v`.
 
+### Dev et prod avec Docker Compose
+
+La configuration est répartie en trois fichiers :
+
+| Fichier | Rôle |
+| --- | --- |
+| `docker-compose.yml` | Commun : le backend, sans base de données |
+| `docker-compose.override.yml` | Dev, chargé automatiquement : PostgreSQL local, sources montées, rechargement à chaud, frontend |
+| `docker-compose.prod.yml` | Prod, chargé explicitement : image compilée, redémarrage automatique, `DATABASE_URL` obligatoire |
+
+La base dépend de l'environnement : un conteneur PostgreSQL en dev, une base
+hébergée (Neon) en prod. Le backend ne connaît que `DATABASE_URL`.
+
+Le `Dockerfile` du backend a deux cibles : `dev` (`npm run start:dev`) et
+`prod` (code compilé et dépendances de production uniquement, `node dist/main`).
+
+| Besoin | Commande |
+| --- | --- |
+| Dev complet | `docker compose up --build` |
+| Dev, backend et PostgreSQL seulement | `docker compose up backend` |
+| PostgreSQL seul (backend lancé hors Docker) | `docker compose up postgres` |
+| Prod | `docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d` |
+| Voir la configuration fusionnée | remplacer `up ...` par `config` |
+
+Les services `postgres` et `frontend` n'existent qu'en dev. En prod,
+`DATABASE_URL` (et si besoin `DATABASE_URL_UNPOOLED`) est lue dans
+l'environnement ou dans le `.env` à la racine ; le lancement échoue si elle
+est absente.
+
+### Remplir la base depuis le conteneur
+
+Le seed vide puis recharge les destinations, les étudiants et les vœux.
+
+| Environnement | Commande |
+| --- | --- |
+| Dev | `docker compose exec backend npm run seed` |
+| Prod | `docker compose -f docker-compose.yml -f docker-compose.prod.yml exec backend node dist/database/seed/cli.js` |
+
+En prod, l'image ne contient pas la CLI Nest (dépendance de dev) : on lance
+directement le script déjà compilé.
+
 Les identifiants PostgreSQL par défaut conviennent uniquement au développement.
 Ils peuvent être remplacés avec `POSTGRES_USER`, `POSTGRES_PASSWORD` et
 `POSTGRES_DB`. La base en ligne est hébergée à part.

@@ -1,11 +1,13 @@
-import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { App } from 'supertest/types.js';
+import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
-import { AppModule } from '../src/app.module.js';
+import { createApp } from '../src/app.factory.js';
+import { runMigrations } from '../src/database/data-source.js';
 import { seedDatabase } from '../src/database/seed/seed.js';
 import { startTestDatabase, TEST_PASSWORDS } from './database.js';
+
+export const TEST_FRONTEND_URL = 'https://inter-mobility-frontend.vercel.app';
 
 export interface TestApp {
   app: INestApplication<App>;
@@ -13,19 +15,20 @@ export interface TestApp {
   stop: () => Promise<void>;
 }
 
-// Starts the whole application on an empty PGlite database, seeded with a
-// few students (accounts etudiant1 to etudiant3) and the admin account.
+// Starts the application as deployed on Vercel (migrations applied
+// beforehand, CORS for the frontend) on an empty PGlite database, seeded with
+// a few students (accounts etudiant1 to etudiant3) and the admin account.
 export async function startTestApp(): Promise<TestApp> {
   const database = await startTestDatabase();
   process.env.DATABASE_URL = database.url;
   process.env.DATABASE_URL_POOLED = database.url;
   process.env.DATABASE_URL_UNPOOLED = database.url;
+  process.env.FRONTEND_URL = TEST_FRONTEND_URL;
+  await runMigrations(database.url);
 
-  const moduleFixture = await Test.createTestingModule({
-    imports: [AppModule],
-  }).compile();
-  const app = moduleFixture.createNestApplication<INestApplication<App>>();
-  await app.init();
+  const previousVercel = process.env.VERCEL;
+  process.env.VERCEL = '1';
+  const app = (await createApp()) as INestApplication<App>;
 
   const dataSource = app.get(DataSource);
   await seedDatabase(dataSource, {
@@ -39,6 +42,11 @@ export async function startTestApp(): Promise<TestApp> {
     stop: async () => {
       await app.close();
       await database.stop();
+      if (previousVercel === undefined) {
+        delete process.env.VERCEL;
+      } else {
+        process.env.VERCEL = previousVercel;
+      }
     },
   };
 }

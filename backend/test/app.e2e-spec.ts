@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { ADMIN_EMAIL } from '../src/database/seed/seed.js';
-import { login, startTestApp, TestApp } from './app.js';
+import { login, startTestApp, TEST_FRONTEND_URL, TestApp } from './app.js';
 import { TEST_PASSWORDS } from './database.js';
 
 describe('AppController (e2e)', () => {
@@ -26,6 +26,14 @@ describe('AppController (e2e)', () => {
       .get('/api/health')
       .expect(200)
       .expect({ status: 'ok' });
+  });
+
+  it('allows requests from the configured frontend origin', () => {
+    return request(testApp.app.getHttpServer())
+      .get('/api/health')
+      .set('Origin', TEST_FRONTEND_URL)
+      .expect('Access-Control-Allow-Origin', TEST_FRONTEND_URL)
+      .expect(200);
   });
 
   it('/api/database/migrations (GET)', async () => {

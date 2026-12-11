@@ -13,9 +13,16 @@ import { StudentsModule } from './students/students.module.js';
   imports: [
     TypeOrmModule.forRootAsync({
       useFactory: async () => {
-        await runMigrations(
-          process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL,
-        );
+        console.log('[boot] typeorm factory start');
+        console.log('[boot] VERCEL =', process.env.VERCEL);
+        if (process.env.VERCEL !== '1') {
+          console.log('[boot] running migrations');
+          await runMigrations(
+            process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL,
+          );
+          console.log('[boot] migrations done');
+        }
+        console.log('[boot] building options');
 
         return {
           ...dataSourceOptions(
@@ -24,6 +31,8 @@ import { StudentsModule } from './students/students.module.js';
           entities: [],
           autoLoadEntities: true,
           migrationsRun: false,
+          retryAttempts: 3,
+          retryDelay: 10,
         };
       },
     }),

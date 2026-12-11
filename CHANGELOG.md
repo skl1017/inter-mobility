@@ -13,6 +13,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Lancement local du frontend, du backend et de PostgreSQL avec Docker Compose à la racine.
 - Frontend, API et PostgreSQL liés à l'interface locale uniquement ; frontend par défaut sur le port 5173.
 - Configuration Neon avec URLs poolée et directe, migrations TypeORM sur la connexion directe et scripts racine de build/lancement.
+- Préparation du déploiement Vercel du frontend et de l'API NestJS avec exécution séparée des migrations.
 - Documentation de l’installation et du lancement du backend sur Neon.
 - Base PostgreSQL locale avec Docker Compose.
 - Connexion du backend à PostgreSQL avec TypeORM et migrations.
@@ -28,6 +29,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Conditions d'accès fictives des destinations (places, GPA et score d'anglais minimum), selon trois niveaux de sélectivité.
 - Commande `npm run seed` qui charge les destinations et les 1 000 étudiants générés dans la base, en local comme en ligne.
 - Ajout d'un critère sans modifier le code : définition et génération d'un attribut, ajout du critère avec contrôle côté serveur, relance de l'affectation avec Gale-Shapley.
+- Spécification OpenAPI cible de l'API (`docs/openapi.yaml`) : routes, permissions, format des erreurs et exemples.
+- Séparation dev et prod avec Docker Compose : PostgreSQL local et frontend dans le fichier override (dev), base externe via `DATABASE_URL` en prod, image backend de production multi-stage.
 - Authentification par session (cookie `HttpOnly`) et rôles étudiant et administrateur : connexion, déconnexion, compte connecté, garde globale et décorateur `@Roles`. Le seed crée un compte par étudiant et un compte administrateur.
 
 ### Changed

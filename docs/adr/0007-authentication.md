@@ -1,4 +1,4 @@
-# ADR 0006 : Authentification par sessions en base
+# ADR 0007 : Authentification par sessions en base
 
 - **Date** : 2026-12-11
 - **Statut** : Proposé

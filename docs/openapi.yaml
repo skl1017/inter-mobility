@@ -80,9 +80,8 @@ paths:
     get:
       tags: [Système]
       summary: Migrations appliquées à la base
-      description: Disponible. Public pour l'instant ; réservée aux administrateurs une fois l'authentification en place.
+      description: Disponible. Admin uniquement.
       operationId: getDatabaseMigrations
-      security: []
       responses:
         "200":
           description: Historique des migrations, de la plus ancienne à la plus récente.
@@ -112,12 +111,16 @@ paths:
                     timestamp: 1794909100922
                     name: CreateDestinations1794909100922
                 count: 1
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/auth/login:
     post:
       tags: [Authentification]
       summary: Se connecter
-      description: Prévue. Pose le cookie de session `sid` (`HttpOnly`, `Secure` en ligne, `SameSite=Lax`).
+      description: Disponible. Pose le cookie de session `sid` (`HttpOnly`, `Secure` en ligne, `SameSite=Lax`).
       operationId: login
       security: []
       requestBody:
@@ -163,7 +166,7 @@ paths:
     post:
       tags: [Authentification]
       summary: Se déconnecter
-      description: Prévue. Supprime la session et le cookie.
+      description: Disponible. Supprime la session et le cookie.
       operationId: logout
       responses:
         "204":
@@ -175,7 +178,7 @@ paths:
     get:
       tags: [Authentification]
       summary: Compte connecté
-      description: Prévue. Permet au frontend de rediriger selon le rôle.
+      description: Disponible. Permet au frontend de rediriger selon le rôle.
       operationId: getCurrentUser
       responses:
         "200":

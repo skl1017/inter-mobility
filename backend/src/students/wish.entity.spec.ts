@@ -5,6 +5,7 @@ import {
   TestDatabase,
 } from '../../test/database.js';
 import { Destination } from '../destinations/destination.entity.js';
+import { User } from '../users/user.entity.js';
 import { Student } from './student.entity.js';
 import { Wish } from './wish.entity.js';
 
@@ -20,7 +21,7 @@ describe('Student and Wish', () => {
     dataSource = new DataSource({
       type: 'postgres',
       url: database.url,
-      entities: [Destination, Student, Wish],
+      entities: [Destination, Student, Wish, User],
       migrations,
     });
     await dataSource.initialize();

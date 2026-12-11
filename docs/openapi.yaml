@@ -28,8 +28,8 @@ info:
       (ici : la plus récente) ;
     - les filtres continent, langue et coût du catalogue (#36), qui attendent
       les données correspondantes (#44) ;
-    - le versionnage des configurations (#38) : pour l'instant, chaque
-      exécution garde une copie immuable de sa configuration.
+    - le versionnage des configurations (#53) : pour l'instant, une
+      modification remplace l'ancienne valeur.
   license:
     name: MIT
 servers:
@@ -491,7 +491,7 @@ paths:
     get:
       tags: [Configurations]
       summary: Lister les configurations
-      description: Prévue. Admin uniquement.
+      description: Disponible. Admin uniquement.
       operationId: listConfigurations
       responses:
         "200":
@@ -510,9 +510,10 @@ paths:
       tags: [Configurations]
       summary: Créer une configuration
       description: |
-        Prévue. Admin uniquement. La configuration est validée côté serveur :
-        chaque critère est complet et référence un attribut existant, et
-        `tieBreakOrder` contient exactement les attributs des critères.
+        Disponible. Admin uniquement. La configuration est validée côté
+        serveur : chaque critère est complet et référence un attribut
+        existant, et `tieBreakOrder` contient exactement les attributs des
+        critères. Seul `gale-shapley` est accepté tant que #57 n'est pas fait.
       operationId: createConfiguration
       requestBody:
         required: true
@@ -541,7 +542,7 @@ paths:
     get:
       tags: [Configurations]
       summary: Détail d'une configuration
-      description: Prévue. Admin uniquement.
+      description: Disponible. Admin uniquement.
       operationId: getConfiguration
       parameters:
         - $ref: "#/components/parameters/ConfigurationId"
@@ -552,6 +553,40 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Configuration"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Configurations]
+      summary: Remplacer une configuration
+      description: |
+        Disponible. Admin uniquement. Remplace le nom, l'algorithme, les
+        critères et l'ordre de départage, avec les mêmes vérifications que
+        la création. Sert aussi à ajouter ou retirer un critère.
+      operationId: replaceConfiguration
+      parameters:
+        - $ref: "#/components/parameters/ConfigurationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewConfiguration"
+            examples:
+              configuration:
+                $ref: "#/components/examples/NewConfiguration"
+      responses:
+        "200":
+          description: Configuration remplacée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Configuration"
+        "400":
+          $ref: "#/components/responses/ConfigurationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -672,6 +707,64 @@ paths:
                 message: L'attribut « motivation » est déjà un critère de cette configuration.
 
   /api/configurations/{configurationId}/criteria/{attributeKey}:
+    patch:
+      tags: [Configurations]
+      summary: Modifier un critère
+      description: |
+        Disponible. Admin uniquement. Seuls les champs envoyés changent ;
+        `threshold: null` retire le seuil. L'ordre de départage ne change pas.
+      operationId: updateCriterion
+      parameters:
+        - $ref: "#/components/parameters/ConfigurationId"
+        - name: attributeKey
+          in: path
+          required: true
+          schema:
+            type: string
+          example: english_score
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                weight:
+                  type: number
+                divisor:
+                  type: number
+                  exclusiveMinimum: 0
+                threshold:
+                  oneOf:
+                    - $ref: "#/components/schemas/Threshold"
+                    - type: "null"
+            example:
+              weight: 0.4
+              threshold: { type: minimum, value: 500 }
+      responses:
+        "200":
+          description: Critère modifié ; renvoie la configuration complète.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Configuration"
+        "400":
+          $ref: "#/components/responses/ConfigurationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Configuration inexistante, ou attribut qui n'est pas un critère de cette configuration.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                statusCode: 404
+                error: Not Found
+                message: L'attribut « motivation » n'est pas un critère de la configuration 1.
     delete:
       tags: [Configurations]
       summary: Retirer un critère

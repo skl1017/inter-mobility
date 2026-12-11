@@ -12,15 +12,34 @@ Les règles d'affectation sont des **données** modifiables depuis l'espace d'ad
 
 ## Ajouter un critère
 
-La procédure ne touche qu'aux données. Tant que l'API d'administration (#38)
-n'existe pas, elle passe par les services du backend :
+La procédure ne touche qu'aux données. L'étape 3 passe par l'API
+d'administration ; les autres passent encore par les services du backend :
 
-| Étape | Service | Ce qui est vérifié |
+| Étape | Service ou route | Ce qui est vérifié |
 | --- | --- | --- |
 | 1. Définir l'attribut | `RulesService.addAttribute` | La clé est unique |
 | 2. Le générer pour tous les étudiants | `RulesService.addAttribute` (même transaction) | Chaque étudiant reçoit une valeur, tirée avec la seed de l'attribut |
-| 3. L'ajouter comme critère | `RulesService.addCriterion` | Côté serveur : l'attribut existe, le critère est complet |
+| 3. L'ajouter comme critère | `PUT /api/configurations/{id}` (configuration complète) | Côté serveur : l'attribut existe, le critère est complet, l'ordre de départage contient chaque critère une fois |
 | 4. Relancer l'affectation | `AssignmentsService.run` | Configuration, puis données de chaque étudiant |
+
+## Modifier une configuration par l'API
+
+Routes réservées au rôle `admin`, au format de la section suivante (détail
+dans [`openapi.yaml`](openapi.yaml)) :
+
+| Route | Rôle |
+| --- | --- |
+| `GET /api/configurations` | Lister les configurations |
+| `POST /api/configurations` | Créer une configuration |
+| `GET /api/configurations/{id}` | Lire une configuration |
+| `PUT /api/configurations/{id}` | Remplacer nom, algorithme, critères et ordre de départage |
+| `PATCH /api/configurations/{id}/criteria/{attribut}` | Modifier le poids, le diviseur ou le seuil d'un critère (`threshold: null` le retire) |
+
+Une erreur de saisie renvoie `400` avec le champ en cause et une correction
+(ex. `criteria[1].attribute` : l'attribut n'existe pas). Seul l'algorithme
+`gale-shapley` est accepté tant que le second (#57) n'existe pas. Les
+configurations ne sont pas encore versionnées (#53) : une modification
+remplace l'ancienne valeur.
 
 Les étapes 1 et 2 sont faites ensemble : un attribut ne peut pas exister sans
 valeur pour un étudiant. Si c'est le cas malgré tout (attribut ajouté

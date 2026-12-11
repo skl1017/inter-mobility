@@ -1,0 +1,64 @@
+name: Inter-mobility deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  # L'API est déployée en premier : son build applique les migrations.
+  deploy-backend:
+    name: Deploy API to Vercel
+    if: github.repository == 'skl1017/inter-mobility' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: deploy-backend
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_BACKEND_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Pull Vercel environment
+        run: npx --yes vercel@69.0.0 pull --yes --environment=production --token=$VERCEL_TOKEN
+
+      - name: Build
+        run: npx --yes vercel@69.0.0 build --prod --token=$VERCEL_TOKEN
+
+      - name: Deploy
+        run: npx --yes vercel@69.0.0 deploy --prebuilt --prod --token=$VERCEL_TOKEN
+
+  deploy-frontend:
+    name: Deploy frontend to Vercel
+    needs: deploy-backend
+    runs-on: ubuntu-latest
+    concurrency: deploy-frontend
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_FRONTEND_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Pull Vercel environment
+        run: npx --yes vercel@69.0.0 pull --yes --environment=production --token=$VERCEL_TOKEN
+
+      - name: Build
+        run: npx --yes vercel@69.0.0 build --prod --token=$VERCEL_TOKEN
+
+      - name: Deploy
+        run: npx --yes vercel@69.0.0 deploy --prebuilt --prod --token=$VERCEL_TOKEN

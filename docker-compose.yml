@@ -1,0 +1,23 @@
+# Shared by dev and prod. The database is provided by the environment:
+# a local container in docker-compose.override.yml (dev, loaded
+# automatically), an external DATABASE_URL in docker-compose.prod.yml.
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      PORT: 3000
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s

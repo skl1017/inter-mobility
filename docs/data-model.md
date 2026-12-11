@@ -7,6 +7,7 @@
 ```mermaid
 erDiagram
     USER ||--o| STUDENT : "possède"
+    USER ||--o{ SESSION : "ouvre"
     STUDENT ||--o{ WISH : "formule (5 max)"
     DESTINATION ||--o{ WISH : "est visée par"
     ATTRIBUTE ||--o{ CRITERION : "est utilisé par"
@@ -18,6 +19,11 @@ erDiagram
         string email
         string password_hash
         string role "student | admin"
+    }
+    SESSION {
+        string id PK "SHA-256 du jeton du cookie"
+        int user_id FK
+        timestamp expires_at
     }
     STUDENT {
         int id PK
@@ -34,10 +40,11 @@ erDiagram
         int seats
         float min_gpa
         int min_english_score
+        string source_url
     }
     WISH {
-        int student_id FK
-        int destination_id FK
+        int student_id PK, FK
+        int destination_id PK, FK
         int rank "1 à 5"
     }
     ATTRIBUTE {
@@ -75,13 +82,14 @@ erDiagram
 
 | Entité | Rôle |
 | --- | --- |
-| Compte (`USER`) | Identifiant de connexion et rôle. Pas d'inscription publique : les comptes sont créés par le générateur et le seed. |
-| Étudiant (`STUDENT`) | Profil relié à un compte. Ses attributs sont une map `jsonb` : un nouvel attribut ne change pas le schéma. |
-| Destination | Université du catalogue : localisation pour la carte, places et conditions d'accès. |
-| Vœu (`WISH`) | Choix d'un étudiant pour une destination, avec son rang (1 à 5). Un étudiant ne vise pas deux fois la même destination. |
-| Attribut | Définition d'une donnée des étudiants et de sa génération (voir [moteur de règles](rules-engine.md)). |
-| Configuration | Jeu de critères et algorithme utilisés pour une affectation. |
-| Critère | Usage d'un attribut dans une configuration : poids, diviseur, seuil, rang de départage. |
+| Compte (`USER`) | Identifiant de connexion et rôle. Pas d'inscription publique : les comptes sont créés par le seed. Contraintes en base : email unique, rôle `student` ou `admin`. Seul le hachage argon2id du mot de passe est stocké. |
+| Session | Connexion ouverte par un compte. Son identifiant est l'empreinte SHA-256 du jeton envoyé dans le cookie : la table seule ne permet pas de se connecter. Supprimer un compte supprime ses sessions. Voir l'[ADR 0007](adr/0007-authentication.md). |
+| Étudiant (`STUDENT`) | Profil relié à un compte. Ses attributs sont une map `jsonb` : un nouvel attribut ne change pas le schéma. La base vérifie seulement que c'est un objet JSON ; le contenu est validé par le moteur. Relié à un compte par `user_id` (unique) ; supprimer le compte supprime l'étudiant. La colonne accepte `NULL` pour les étudiants créés avant les comptes, mais le seed la renseigne toujours. |
+| Destination | Université du catalogue : localisation pour la carte, places et conditions d'accès, URL de la source des données. Contraintes en base : places > 0, latitude entre -90 et 90, longitude entre -180 et 180, GPA minimum entre 0 et 4, score d'anglais minimum entre 0 et 990. |
+| Vœu (`WISH`) | Choix d'un étudiant pour une destination, avec son rang (1 à 5). Contraintes en base : clé primaire (`student_id`, `destination_id`), donc pas deux vœux pour la même destination ; rang entre 1 et 5 et unique par étudiant, donc au plus 5 vœux. Supprimer un étudiant supprime ses vœux ; une destination visée par un vœu ne peut pas être supprimée. |
+| Attribut | Définition d'une donnée des étudiants et de sa génération (voir [moteur de règles](rules-engine.md)). Contraintes en base : clé unique (clé primaire), type `number`, `integer` ou `boolean`, paramètres de génération en objet JSON. Un attribut utilisé par un critère ne peut pas être supprimé. |
+| Configuration | Jeu de critères et algorithme utilisés pour une affectation. Supprimer une configuration supprime ses critères. |
+| Critère | Usage d'un attribut dans une configuration : poids, diviseur, seuil, rang de départage. Contraintes en base : l'attribut et la configuration existent ; diviseur strictement positif (le signe est porté par le poids) ; type de seuil `minimum` ou `maximum`, et type et valeur du seuil renseignés ensemble ou absents ensemble ; dans une configuration, un attribut et un rang de départage (à partir de 1) ne servent qu'une fois. |
 | Exécution | Lancement d'une affectation. **Immuable** : copie des paramètres, des données d'entrée et des résultats, pour la rejouer à l'identique. |
 
 ## Choix notables
@@ -91,5 +99,5 @@ erDiagram
 
 ## À préciser
 
-- Champs de présentation des destinations (photo, auteur et licence, description, source des données).
+- Champs de présentation des destinations (photo, auteur et licence, description).
 - Contenu exact de `results` pour expliquer le résultat à chaque étudiant.

@@ -1,0 +1,3 @@
+{
+  "buildCommand": "npm run build && node node_modules/typeorm/cli.js -d dist/database/data-source.js migration:run"
+}

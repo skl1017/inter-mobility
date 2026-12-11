@@ -4,14 +4,19 @@ Ce guide décrit comment installer le projet pour développer et comment propose
 
 ## Installation pour développer
 
-Prérequis : Node.js 24 et npm, Git, PostgreSQL (une fois la base branchée).
+Prérequis : Node.js 24 et npm, Git, Docker avec Docker Compose.
 
 ```bash
 git clone git@github.com:skl1017/inter-mobility.git
-cd inter-mobility/backend
+cd inter-mobility
+cp .env.example backend/.env   # valeurs par défaut prêtes pour le local
+docker compose up -d           # base PostgreSQL locale sur le port 5432
+cd backend
 npm ci
 npm run start:dev   # serveur en mode développement
 ```
+
+La base locale est décrite dans `docker-compose.yml` : PostgreSQL 17 (même version majeure que la base hébergée), identifiants lus dans `backend/.env`, données conservées dans le volume `postgres-data` entre deux redémarrages. `docker compose down` l'arrête ; `docker compose down -v` la supprime avec ses données. Elle sert au développement uniquement : la base en ligne est hébergée à part.
 
 Commandes utiles (dans `backend/`) :
 
@@ -21,6 +26,7 @@ Commandes utiles (dans `backend/`) :
 | `npm run format` | Formatage (Prettier) |
 | `npm test` | Tests unitaires (Vitest) |
 | `npm run test:e2e` | Tests de bout en bout |
+| `npm run migration:generate -- src/database/migrations/<Nom>` | Génère une migration après modification d'une entité |
 
 Le frontend sera documenté ici lors de sa création.
 

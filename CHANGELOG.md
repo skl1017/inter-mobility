@@ -6,6 +6,43 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
+Version du Suivi 2 : cœur technique (générateur, moteur de règles, Gale-Shapley), authentification et déploiement continu.
+
+### Added
+
+- Socle frontend étudiant avec navigation, layout, client API et tokens graphiques provisoires.
+- Vérification de santé de l'API backend et lint/build du frontend en CI.
+- Lancement local du frontend, du backend et de PostgreSQL avec Docker Compose à la racine.
+- Frontend, API et PostgreSQL liés à l'interface locale uniquement ; frontend par défaut sur le port 5173.
+- Configuration Neon avec URLs poolée et directe, migrations TypeORM sur la connexion directe et scripts racine de build/lancement.
+- Préparation du déploiement Vercel du frontend et de l'API NestJS avec exécution séparée des migrations.
+- Déploiement continu de l'API puis du frontend sur Vercel par la CLI Vercel depuis GitHub Actions à chaque merge sur `main` (ADR 0008).
+- Documentation de l’installation et du lancement du backend sur Neon.
+- Base PostgreSQL locale avec Docker Compose.
+- Connexion du backend à PostgreSQL avec TypeORM et migrations.
+- Entité `Destination` et sa migration.
+- Entités `Student` (attributs en `jsonb`) et `Wish`, et leur migration.
+- Entités `Attribute`, `Configuration` et `Criterion` du moteur de règles, et leur migration.
+- Algorithme de Gale-Shapley, proposé par les étudiants.
+- Détection des paires bloquantes pour vérifier la stabilité d'une affectation.
+- Calcul du score, des éliminations par seuil et du départage des étudiants.
+- Validation de la configuration des critères et des données des étudiants avant calcul.
+- Générateur reproductible des étudiants et de leurs 5 vœux, avec une seed par attribut.
+- Données des 50 destinations réelles (nom, ville, pays, coordonnées), sourcées sur Wikidata.
+- Conditions d'accès fictives des destinations (places, GPA et score d'anglais minimum), selon trois niveaux de sélectivité.
+- Commande `npm run seed` qui charge les destinations et les 1 000 étudiants générés dans la base, en local comme en ligne.
+- Ajout d'un critère sans modifier le code : définition et génération d'un attribut, ajout du critère avec contrôle côté serveur, relance de l'affectation avec Gale-Shapley.
+- Spécification OpenAPI cible de l'API (`docs/openapi.yaml`) : routes, permissions, format des erreurs et exemples.
+- Séparation dev et prod avec Docker Compose : PostgreSQL local et frontend dans le fichier override (dev), base externe via `DATABASE_URL` en prod, image backend de production multi-stage.
+- Authentification par session (cookie `HttpOnly`) et rôles étudiant et administrateur : connexion, déconnexion, compte connecté, garde globale et décorateur `@Roles`. Le seed crée un compte par étudiant et un compte administrateur.
+- Configuration par défaut créée par le seed (exemple de `docs/rules-engine.md`), pour lancer une affectation sans attendre l'écran d'administration.
+
+### Changed
+
+- `GET /api/database/migrations` est réservée aux administrateurs.
+
 ## [0.1.0] - 2026-11-10
 
 Version du Suivi 1 : socle du dépôt, backend initial et documentation.

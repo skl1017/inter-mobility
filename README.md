@@ -1,6 +1,7 @@
 # inter-mobility
 
 [![CI](https://github.com/skl1017/inter-mobility/actions/workflows/CI.yaml/badge.svg)](https://github.com/skl1017/inter-mobility/actions/workflows/CI.yaml)
+[![Deploy](https://github.com/skl1017/inter-mobility/actions/workflows/deploy.yaml/badge.svg?branch=main)](https://github.com/skl1017/inter-mobility/actions/workflows/deploy.yaml)
 
 Plateforme web de **mobilité internationale** pour une école fictive : les étudiants consultent un catalogue de destinations et saisissent leurs vœux, l'administration configure les règles d'affectation et lance les affectations.
 
@@ -21,25 +22,39 @@ Plateforme web de **mobilité internationale** pour une école fictive : les ét
 
 ## Version en ligne
 
-À venir avec le choix de l'hébergement.
+- [Application](http://inter-mobility.vercel.app)
+- [API](http://inter-mobility-api.vercel.app/api/health)
+
+Frontend et API hébergés sur Vercel, base PostgreSQL sur Neon. Chaque merge sur `main` met la version en ligne à jour automatiquement (voir [Exploitation](docs/operations.md#déploiement-continu-cd)).
 
 ## Prérequis
 
-- Node.js 24 et npm
-- PostgreSQL (une fois la base branchée)
+- Docker avec Docker Compose
 
 ## Installation et lancement
 
 ```bash
 git clone git@github.com:skl1017/inter-mobility.git
 cd inter-mobility
-cp .env.example backend/.env    # puis adapter les valeurs
-cd backend
-npm ci
-npm run start:dev               # API sur http://localhost:3000
+docker compose up --build
 ```
 
-Les variables d'environnement sont décrites dans [.env.example](.env.example).
+L'application est alors disponible uniquement sur [http://localhost:5173](http://localhost:5173).
+L'API et PostgreSQL sont aussi publiés uniquement sur l'interface locale,
+respectivement aux ports `3000` et `5432`. Compose démarre PostgreSQL, attend sa
+disponibilité, lance les migrations du backend, puis démarre le frontend. Les
+sources sont montées dans les conteneurs pour permettre le rechargement à chaud.
+
+Le port frontend hôte est configurable avec `FRONTEND_PORT` (valeur par défaut :
+`5173`). Les conteneurs ne sont pas publiés sur les interfaces réseau externes.
+
+Pour arrêter les services, utiliser `Ctrl+C`, puis `docker compose down`. Les
+données PostgreSQL sont conservées dans un volume nommé. Pour les supprimer
+également, lancer `docker compose down -v`.
+
+Les identifiants PostgreSQL locaux par défaut sont réservés au développement et
+peuvent être remplacés via les variables d'environnement `POSTGRES_USER`,
+`POSTGRES_PASSWORD` et `POSTGRES_DB`.
 
 ## Tests
 

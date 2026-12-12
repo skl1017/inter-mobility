@@ -116,3 +116,16 @@ Un booléen vaut 1 (vrai) ou 0 (faux).
 
 1. **Configuration** : chaque critère est complet et référence un attribut existant.
 2. **Données** : chaque étudiant a une valeur pour chaque critère. Sinon, le calcul s'arrête avec une exception.
+
+## Lancer une simulation
+
+`POST /api/simulations` avec `{ "configurationId": 1 }` (admin uniquement)
+lance l'affectation et renvoie, sans rien sauvegarder :
+
+- les statistiques : étudiants affectés, écartés par un seuil, retenus mais
+  sans place, répartition par rang de vœu obtenu, paires bloquantes ;
+- une ligne par étudiant : écarté ou non, score, destination, rang du vœu.
+
+Si la validation échoue (donnée manquante, configuration invalide), la route
+répond `422` avec le message de l'exception, sans calculer. La sauvegarde et
+le rejeu à l'identique arrivent avec #53.

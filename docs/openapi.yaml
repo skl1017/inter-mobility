@@ -51,7 +51,7 @@ tags:
   - name: Configurations
     description: Critères, ordre de départage et algorithme (admin, #38).
   - name: Exécutions
-    description: Affectations, statistiques et rejeu à l'identique (admin, #39, #53, #58).
+    description: Simulations, affectations sauvegardées, statistiques et rejeu à l'identique (admin, #39, #53, #58).
 
 paths:
   /api/health:
@@ -788,6 +788,60 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /api/simulations:
+    post:
+      tags: [Exécutions]
+      summary: Lancer une simulation
+      description: |
+        Disponible. Admin uniquement. Lance une affectation avec une
+        configuration et renvoie ses statistiques et le résultat de chaque
+        étudiant. Rien n'est sauvegardé : les exécutions immuables et
+        rejouables arrivent avec #53.
+
+        Le calcul est synchrone : il se fait en mémoire, en quelques
+        secondes au plus pour 1 000 étudiants.
+      operationId: simulate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [configurationId]
+              properties:
+                configurationId:
+                  type: integer
+                  minimum: 1
+            example:
+              configurationId: 1
+      responses:
+        "200":
+          description: Simulation terminée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Simulation"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: |
+            Calcul refusé : configuration invalide, algorithme inconnu ou
+            étudiant sans valeur pour un critère.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                statusCode: 422
+                error: Unprocessable Entity
+                message: "Étudiant 1 : valeur manquante pour « motivation ». Générez cet attribut avant de lancer le calcul."
+
   /api/executions:
     get:
       tags: [Exécutions]
@@ -1329,6 +1383,74 @@ components:
         durationMs:
           type: integer
           description: Temps de calcul, en millisecondes.
+
+    StudentOutcome:
+      type: object
+      required: [studentId, eliminated, score, destinationId, wishRank]
+      properties:
+        studentId:
+          type: integer
+        eliminated:
+          type: boolean
+          description: Écarté par un seuil avant l'affectation.
+        score:
+          type: [number, "null"]
+          description: "`null` si l'étudiant est écarté."
+        destinationId:
+          type: [integer, "null"]
+          description: Destination obtenue ; `null` sans affectation.
+        wishRank:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 5
+          description: Rang du vœu obtenu (1 = vœu préféré) ; `null` sans affectation.
+
+    Simulation:
+      type: object
+      required: [configurationId, configurationName, algorithm, statistics, results]
+      properties:
+        configurationId:
+          type: integer
+        configurationName:
+          type: string
+        algorithm:
+          $ref: "#/components/schemas/Algorithm"
+        statistics:
+          type: object
+          required: [studentCount, assignedCount, eliminatedCount, unassignedCount, wishRankCounts, blockingPairs]
+          properties:
+            studentCount:
+              type: integer
+            assignedCount:
+              type: integer
+            eliminatedCount:
+              type: integer
+              description: Étudiants écartés par un seuil.
+            unassignedCount:
+              type: integer
+              description: Étudiants retenus par les seuils mais sans place.
+            wishRankCounts:
+              type: array
+              description: Nombre d'étudiants ayant obtenu leur vœu 1, 2… 5.
+              minItems: 5
+              maxItems: 5
+              items:
+                type: integer
+            blockingPairs:
+              type: integer
+              description: Nombre de paires bloquantes ; 0 si l'affectation est stable.
+          example:
+            studentCount: 1000
+            assignedCount: 206
+            eliminatedCount: 794
+            unassignedCount: 0
+            wishRankCounts: [206, 0, 0, 0, 0]
+            blockingPairs: 0
+        results:
+          type: array
+          description: Une ligne par étudiant, par identifiant croissant.
+          items:
+            $ref: "#/components/schemas/StudentOutcome"
 
     ExecutionSummary:
       type: object

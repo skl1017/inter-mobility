@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Added
 
+- Route d'administration `POST /api/simulations` qui lance une affectation avec une configuration et renvoie ses statistiques et le résultat de chaque étudiant.
 - Routes d'administration pour lister, créer, remplacer une configuration et modifier un critère (poids, diviseur, seuil).
 
 ## [0.2.0] - 2026-12-11

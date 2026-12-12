@@ -1,10 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Destination } from '../destinations/destination.entity.js';
 import { Attribute } from '../rules/attribute.entity.js';
 import { Configuration } from '../rules/configuration.entity.js';
 import { Student } from '../students/student.entity.js';
 import { type AssignmentResult, computeAssignment } from './assignment.js';
+import { summarize } from './summary.js';
 
 @Injectable()
 export class AssignmentsService {
@@ -13,17 +18,44 @@ export class AssignmentsService {
   // Loads the data from the database; the computation is done in memory by
   // computeAssignment.
   async run(configurationId: number): Promise<AssignmentResult> {
+    const configuration = await this.loadConfiguration(configurationId);
+    return this.compute(configuration);
+  }
+
+  // Runs an assignment and returns what the admin reads: statistics and
+  // one line per student. Nothing is saved yet (#53).
+  async simulate(configurationId: number) {
+    const configuration = await this.loadConfiguration(configurationId);
+    const { statistics, results } = summarize(
+      await this.compute(configuration),
+    );
+    return {
+      configurationId: configuration.id,
+      configurationName: configuration.name,
+      algorithm: configuration.algorithm,
+      statistics,
+      results,
+    };
+  }
+
+  private async loadConfiguration(id: number): Promise<Configuration> {
     const configuration = await this.dataSource
       .getRepository(Configuration)
-      .findOneOrFail({
-        where: { id: configurationId },
-        relations: { criteria: true },
-      });
+      .findOne({ where: { id }, relations: { criteria: true } });
+    if (!configuration) {
+      throw new NotFoundException(`La configuration ${id} n'existe pas.`);
+    }
     if (configuration.algorithm !== 'gale-shapley') {
-      throw new Error(
+      throw new UnprocessableEntityException(
         `Algorithme « ${configuration.algorithm} » inconnu. Choisissez « gale-shapley ».`,
       );
     }
+    return configuration;
+  }
+
+  private async compute(
+    configuration: Configuration,
+  ): Promise<AssignmentResult> {
     const attributes = await this.dataSource.getRepository(Attribute).find();
     const students = await this.dataSource.getRepository(Student).find({
       relations: { wishes: true },

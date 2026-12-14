@@ -343,6 +343,26 @@ select:focus-visible {
   font-size: 14px;
 }
 
+.field-help {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.seed-input {
+  width: 10em;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--color-muted);
+  border-radius: 10px;
+}
+
 .alert {
   margin-bottom: 18px;
   padding: 12px 14px;

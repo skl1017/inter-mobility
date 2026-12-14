@@ -80,7 +80,7 @@ backend/src/
 
 ## Moteur de règles
 
-- **Attribut** : donnée d'un étudiant (clé, nom, type, paramètres de génération), stockée dans sa map `jsonb`. Chaque attribut a sa propre seed, dérivée de la seed globale et de sa clé : en ajouter un ne modifie jamais les valeurs existantes.
+- **Attribut** : donnée d'un étudiant (clé, nom, type, paramètres de génération), stockée dans sa map `jsonb`. Chaque attribut a sa propre seed, dérivée de la seed globale et de sa clé : en ajouter un ne modifie jamais les valeurs existantes. Une seed propre peut remplacer la dérivation (`attributes.seed`) et se change à chaud (ADR 0010).
 - **Critère** : usage d'un attribut dans une configuration : poids (négatif si une valeur haute est défavorable), diviseur (normalisation entre 0 et 1), seuil optionnel (`minimum` ou `maximum`, en valeur brute).
 - **Calcul** : les seuils éliminent d'abord, puis score = somme des `poids × valeur / diviseur`.
 - **Départage** : comparaison des contributions selon l'ordre de critères défini par l'admin, puis identifiant le plus grand.

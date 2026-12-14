@@ -1,10 +1,12 @@
 import {
+  effectiveSeed,
   GeneratorError,
   INITIAL_ATTRIBUTES,
   WISHES_PER_STUDENT,
   generateAttributeValues,
   generateStudents,
   generateWishes,
+  regenerateStudents,
 } from './generator.js';
 
 const SEED = 42;
@@ -144,5 +146,108 @@ describe('generateWishes', () => {
     expect(() => generateWishes(10, [1, 2, 3, 4, 4], SEED)).toThrow(
       'Il faut au moins 5 destinations distinctes',
     );
+  });
+});
+
+describe('effectiveSeed', () => {
+  it('uses the global seed when the field has no seed of its own', () => {
+    expect(effectiveSeed(42, null)).toBe(42);
+  });
+
+  it('uses the own seed of the field when it has one', () => {
+    expect(effectiveSeed(42, 7)).toBe(7);
+  });
+});
+
+describe('regenerateStudents', () => {
+  const current = generateStudents({
+    seed: 1,
+    count: 50,
+    attributes: INITIAL_ATTRIBUTES,
+    destinationIds,
+  });
+  const base = {
+    attributes: INITIAL_ATTRIBUTES.map((attribute) => ({
+      ...attribute,
+      seed: null,
+    })),
+    current: current.map(({ attributes }) => attributes),
+    seed: 7,
+    wishesSeed: null,
+    destinationIds,
+  };
+
+  it('regenerating everything with a seed equals a new generation with it', () => {
+    const { attributes, wishes } = regenerateStudents({
+      ...base,
+      targets: [...INITIAL_ATTRIBUTES.map(({ key }) => key), 'wishes'],
+    });
+
+    const fresh = generateStudents({
+      seed: 7,
+      count: 50,
+      attributes: INITIAL_ATTRIBUTES,
+      destinationIds,
+    });
+    expect(attributes).toEqual(fresh.map(({ attributes }) => attributes));
+    expect(wishes).toEqual(fresh.map(({ wishes }) => wishes));
+  });
+
+  it('regenerates only the targeted fields and keeps the wishes', () => {
+    const { attributes, wishes } = regenerateStudents({
+      ...base,
+      targets: ['gpa'],
+    });
+
+    expect(wishes).toBeNull();
+    expect(attributes.map((s) => s.gpa)).not.toEqual(
+      base.current.map((s) => s.gpa),
+    );
+    attributes.forEach((student, index) => {
+      expect(student.english_score).toBe(base.current[index].english_score);
+      expect(student.absences).toBe(base.current[index].absences);
+    });
+  });
+
+  it('uses the own seed of a field, and the same one gives the same values', () => {
+    const own = regenerateStudents({
+      ...base,
+      attributes: base.attributes.map((attribute) =>
+        attribute.key === 'gpa' ? { ...attribute, seed: 5 } : attribute,
+      ),
+      targets: ['gpa'],
+    });
+    const sameAgain = regenerateStudents({
+      ...base,
+      attributes: base.attributes.map((attribute) =>
+        attribute.key === 'gpa' ? { ...attribute, seed: 5 } : attribute,
+      ),
+      targets: ['gpa'],
+    });
+    const global = regenerateStudents({ ...base, targets: ['gpa'] });
+
+    expect(own.attributes).toEqual(sameAgain.attributes);
+    expect(own.attributes.map((s) => s.gpa)).not.toEqual(
+      global.attributes.map((s) => s.gpa),
+    );
+  });
+
+  it('regenerates the wishes with their own seed', () => {
+    const { wishes } = regenerateStudents({
+      ...base,
+      wishesSeed: 9,
+      targets: ['wishes'],
+    });
+
+    expect(wishes).toEqual(generateWishes(50, destinationIds, 9));
+  });
+
+  it('refuses an unknown target and does not touch the input', () => {
+    const before = structuredClone(base.current);
+
+    expect(() =>
+      regenerateStudents({ ...base, targets: ['gpa', 'langue'] }),
+    ).toThrow(GeneratorError);
+    expect(base.current).toEqual(before);
   });
 });

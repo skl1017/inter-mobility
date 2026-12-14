@@ -8,6 +8,7 @@ import {
 import { AssignmentsService } from '../assignments/assignments.service.js';
 import { seedDatabase } from '../database/seed/seed.js';
 import { Destination } from '../destinations/destination.entity.js';
+import { GenerationSettings } from '../students/generation-settings.entity.js';
 import { Student } from '../students/student.entity.js';
 import { Wish } from '../students/wish.entity.js';
 import { User } from '../users/user.entity.js';
@@ -38,6 +39,7 @@ describe('Adding a criterion without changing the code', () => {
         Configuration,
         Criterion,
         User,
+        GenerationSettings,
       ],
     });
     await dataSource.initialize();

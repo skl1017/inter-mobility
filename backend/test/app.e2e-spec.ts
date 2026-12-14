@@ -66,8 +66,13 @@ describe('AppController (e2e)', () => {
           timestamp: 1796992208608,
           name: 'CreateUsersAndSessions1796992208608',
         },
+        {
+          id: 5,
+          timestamp: 1797260000000,
+          name: 'AddGenerationSeeds1797260000000',
+        },
       ],
-      count: 4,
+      count: 5,
     });
   });
 });

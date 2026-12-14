@@ -10,6 +10,7 @@ export type GenerationParameters = Record<string, number>;
 @Entity('attributes')
 @Check('CHK_attributes_type', `type IN ('number', 'integer', 'boolean')`)
 @Check('CHK_attributes_generation', `jsonb_typeof(generation) = 'object'`)
+@Check('CHK_attributes_seed', 'seed IS NULL OR seed >= 0')
 export class Attribute {
   @PrimaryColumn({ primaryKeyConstraintName: 'PK_attributes' })
   key: string;
@@ -22,4 +23,8 @@ export class Attribute {
 
   @Column('jsonb')
   generation: GenerationParameters;
+
+  // Own seed of this attribute; null means derived from the global seed.
+  @Column('integer', { nullable: true })
+  seed: number | null;
 }

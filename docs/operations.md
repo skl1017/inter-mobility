@@ -166,6 +166,8 @@ les 50 destinations de `src/database/seed/destinations.json` et génère les
 `DATABASE_URL_UNPOOLED`, sinon `DATABASE_URL` : la même commande remplit la base
 locale ou la base en ligne selon l'URL fournie.
 
+- La seed utilisée est enregistrée en base, et les seeds propres des champs sont effacées : le seed remet tout à la seed `42`.
+- Pour changer les données **sans** détruire les comptes ni les sessions, utiliser la régénération de l'API (`POST /api/generation/regenerate`, voir [Données](data.md#changer-les-seeds-en-direct)). Le seed reste la remise à zéro complète.
 - Les destinations, étudiants, vœux et comptes existants sont **remplacés**,
   dans une seule transaction : relancer la commande redonne exactement la même
   base (seuls les hachages des mots de passe changent, à cause de leur sel

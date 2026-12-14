@@ -437,6 +437,65 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/generation/regenerate:
+    post:
+      tags: [Génération]
+      summary: Régénérer les données avec de nouvelles seeds
+      description: |
+        Admin uniquement. Régénère les valeurs des étudiants existants dans
+        une seule transaction, et enregistre les seeds utilisées. Les comptes,
+        sessions et identifiants des étudiants ne changent pas.
+
+        - `targets: all` régénère tout ; `seed` (optionnelle) devient la seed
+          globale. Le résultat égale celui d'un seed neuf avec cette seed.
+        - `targets: [champ, ...]` régénère seulement ces champs. `seed` n'est
+          pas accepté ; `seeds` donne une seed propre par champ, `null` la
+          retire.
+        - Les vœux se régénèrent avec la clé `wishes`.
+      operationId: regenerateData
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegenerateRequest"
+            examples:
+              tout:
+                summary: Tout régénérer avec la seed 7
+                value: { seed: 7, targets: all }
+              champ:
+                summary: Régénérer le GPA avec sa propre seed
+                value: { seeds: { gpa: 5 }, targets: [gpa] }
+      responses:
+        "200":
+          description: Les champs régénérés et les seeds après régénération.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegenerationResult"
+              example:
+                regenerated: [gpa]
+                studentCount: 1000
+                generation:
+                  seed: 42
+                  fields: []
+        "400":
+          description: Requête invalide ; `errors` indique le champ en cause.
+          content:
+            application/json:
+              example:
+                statusCode: 400
+                error: Bad Request
+                message: Les données envoyées ne sont pas valides.
+                errors:
+                  - field: seed
+                    message: La seed globale s'applique à toutes les données, choisissez de tout régénérer.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          description: Les données ne peuvent pas être générées (par exemple un attribut mal défini).
   /api/students:
     get:
       tags: [Étudiants]
@@ -1529,6 +1588,45 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/GenerationField"
+    RegenerateRequest:
+      type: object
+      required: [targets]
+      properties:
+        seed:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          description: "Nouvelle seed globale. Seulement avec `targets: all`."
+        seeds:
+          type: object
+          description: Seed propre par champ ; `null` la retire. Chaque clé doit être dans `targets`.
+          additionalProperties:
+            type: integer
+            minimum: 0
+            maximum: 2147483647
+            nullable: true
+        targets:
+          description: "`all`, ou la liste des clés d'attributs et de `wishes`, sans doublon."
+          oneOf:
+            - type: string
+              enum: [all]
+            - type: array
+              minItems: 1
+              uniqueItems: true
+              items:
+                type: string
+    RegenerationResult:
+      type: object
+      required: [regenerated, studentCount, generation]
+      properties:
+        regenerated:
+          type: array
+          items:
+            type: string
+        studentCount:
+          type: integer
+        generation:
+          $ref: "#/components/schemas/Generation"
     GenerationField:
       type: object
       description: Un champ généré. `wishes` n'est pas un attribut ; son type et ses paramètres sont null.

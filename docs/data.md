@@ -72,6 +72,16 @@ Les valeurs sont tirées **uniformément** dans leur intervalle (nombres arrondi
 
 Chaque étudiant reçoit un compte (rôle `student`) : `etudiantN@inter-mobility.example`, où N est son identifiant. Il n'y a pas d'inscription publique (voir [Exploitation](operations.md#remplissage-de-la-base-seed)).
 
+## Changer les seeds en direct
+
+L'administration peut changer les seeds depuis l'application (`POST /api/generation/regenerate`, ADR 0010) sans relancer le seed :
+
+- **Tout régénérer** avec une nouvelle seed globale (`targets: 'all'`) : les 1 000 étudiants reçoivent les valeurs de cette seed, exactement comme un seed neuf avec elle. Les comptes, sessions et identifiants ne changent pas.
+- **Régénérer un champ** (`targets: ['gpa']`) : seul ce champ change. Sa seed propre (`seeds.gpa`) remplace la seed globale ; `null` la retire. Les autres champs et les vœux ne bougent pas.
+- **Les vœux** se régénèrent comme un champ, avec la clé `wishes`.
+
+La seed globale ne peut changer qu'avec une régénération complète : une seed enregistrée décrit toujours les données qu'elle a produites. Les données sont calculées en mémoire puis écrites dans une seule transaction, avec un verrou sur les seeds.
+
 ## À préciser
 
 - Distribution plus réaliste des valeurs (centrée sur une moyenne) au lieu de l'uniforme actuelle.

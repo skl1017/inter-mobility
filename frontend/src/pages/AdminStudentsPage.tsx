@@ -1,29 +1,12 @@
 import { useMemo, useState } from 'react'
-import {
-  type Destination,
-  getDestinations,
-  getStudents,
-  type StudentAttributes,
-  type StudentSummary,
-} from '../api/client'
+import { type StudentAttributes, type StudentSummary } from '../api/client'
 import { Pagination } from '../components/Pagination'
 import { useApi } from '../hooks/useApi'
 import { destinationLabel } from '../lib/destinationLabel'
+import { loadStudentsAndDestinations } from '../lib/loadStudentsAndDestinations'
 
 const PAGE_SIZE = 50
 const WISHES_PER_STUDENT = 5
-
-type Loaded = {
-  students: StudentSummary[]
-  destinations: Destination[]
-}
-
-function loadAll(): Promise<Loaded> {
-  return Promise.all([getStudents(), getDestinations()]).then(([students, destinations]) => ({
-    students,
-    destinations,
-  }))
-}
 
 // Every attribute key used by at least one student, sorted.
 function attributeKeys(students: StudentSummary[]): string[] {
@@ -49,7 +32,7 @@ function matches(student: StudentSummary, query: string): boolean {
 }
 
 function AdminStudentsPage() {
-  const { state, reload } = useApi(loadAll)
+  const { state, reload } = useApi(loadStudentsAndDestinations)
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
 

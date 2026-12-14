@@ -10,6 +10,8 @@ function AdminDashboard() {
       </p>
       <p>
         <Link to="/admin/students">Voir les étudiants et leurs vœux</Link>
+        {' · '}
+        <Link to="/admin/simulation">Lancer une affectation</Link>
       </p>
     </section>
   )

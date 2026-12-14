@@ -237,9 +237,118 @@
   margin-bottom: 10px;
 }
 
-a:focus-visible {
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
+}
+
+.topbar {
+  gap: 20px;
+}
+
+.button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--color-accent);
+  border-radius: 10px;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--color-accent-strong);
+  background: var(--color-accent-strong);
+}
+
+.button:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+
+.button-secondary {
+  color: var(--color-accent-strong);
+  background: var(--color-surface);
+}
+
+.button-secondary:hover {
+  color: var(--color-on-accent);
+}
+
+.centered-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+}
+
+.login-card {
+  width: min(100%, 420px);
+  padding: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+
+.login-card h1 {
+  margin: 0;
+  color: var(--color-heading);
+  font-family: var(--font-heading);
+  font-size: 30px;
+}
+
+.login-card .page-intro {
+  margin-bottom: 24px;
+}
+
+.form {
+  display: grid;
+  gap: 18px;
+}
+
+.form-field {
+  display: grid;
+  gap: 6px;
+}
+
+.form-field label {
+  color: var(--color-heading);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.form-field input,
+.form-field select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--color-muted);
+  border-radius: 10px;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.form-field input[aria-invalid='true'] {
+  border-color: var(--color-status-error);
+}
+
+.field-error,
+.alert {
+  margin: 0;
+  color: var(--color-status-error);
+  font-size: 14px;
+}
+
+.alert {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-status-error);
+  border-radius: 10px;
+  background: var(--color-surface);
 }
 
 @media (max-width: 760px) {

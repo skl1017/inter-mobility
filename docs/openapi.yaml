@@ -1596,7 +1596,7 @@ components:
           type: integer
           minimum: 0
           maximum: 2147483647
-          description: Nouvelle seed globale. Seulement avec `targets: all`.
+          description: "Nouvelle seed globale. Seulement avec `targets: all`."
         seeds:
           type: object
           description: Seed propre par champ ; `null` la retire. Chaque clé doit être dans `targets`.

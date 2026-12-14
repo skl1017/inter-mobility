@@ -1,9 +1,33 @@
+import type { Round } from './algorithms/gale-shapley.js';
 import type { AssignmentResult } from './assignment.js';
 import { summarize } from './summary.js';
 
+// Rounds matching the default assignment of `result()`.
+const ROUNDS: Round[] = [
+  {
+    round: 1,
+    proposals: [
+      { studentId: 1, destinationId: 10, wishRank: 1, held: true },
+      { studentId: 2, destinationId: 10, wishRank: 1, held: false },
+      { studentId: 3, destinationId: 10, wishRank: 1, held: false },
+    ],
+    displaced: [],
+    freeAfter: 1,
+  },
+  {
+    round: 2,
+    proposals: [{ studentId: 2, destinationId: 20, wishRank: 2, held: true }],
+    displaced: [],
+    freeAfter: 0,
+  },
+];
+
 // Two destinations with one seat each; student 4 is eliminated by a
 // threshold, student 3 is retained but finds no seat.
-function result(assignment: [number, number | null][]): AssignmentResult {
+function result(
+  assignment: [number, number | null][],
+  rounds: Round[] = ROUNDS,
+): AssignmentResult {
   return {
     evaluations: [
       { studentId: 1, eliminated: false, score: 0.9, contributions: {} },
@@ -24,6 +48,7 @@ function result(assignment: [number, number | null][]): AssignmentResult {
       ranking: [1, 2, 3],
     },
     assignment: new Map(assignment),
+    rounds,
   };
 }
 
@@ -45,6 +70,7 @@ describe('summarize', () => {
         score: 0.9,
         destinationId: 10,
         wishRank: 1,
+        steps: [{ round: 1, destinationId: 10, wishRank: 1, event: 'held' }],
       },
       {
         studentId: 2,
@@ -52,6 +78,10 @@ describe('summarize', () => {
         score: 0.5,
         destinationId: 20,
         wishRank: 2,
+        steps: [
+          { round: 1, destinationId: 10, wishRank: 1, event: 'refused' },
+          { round: 2, destinationId: 20, wishRank: 2, event: 'held' },
+        ],
       },
       {
         studentId: 3,
@@ -59,6 +89,7 @@ describe('summarize', () => {
         score: 0.1,
         destinationId: null,
         wishRank: null,
+        steps: [{ round: 1, destinationId: 10, wishRank: 1, event: 'refused' }],
       },
       {
         studentId: 4,
@@ -66,6 +97,7 @@ describe('summarize', () => {
         score: null,
         destinationId: null,
         wishRank: null,
+        steps: [],
       },
     ]);
   });
@@ -102,5 +134,71 @@ describe('summarize', () => {
     );
 
     expect(statistics.blockingPairs).toBe(1);
+  });
+
+  it('summarizes each round', () => {
+    const { rounds } = summarize(
+      result([
+        [1, 10],
+        [2, 20],
+        [3, null],
+        [4, null],
+      ]),
+    );
+
+    expect(rounds).toEqual([
+      {
+        round: 1,
+        proposals: 3,
+        held: 1,
+        refused: 2,
+        displaced: 0,
+        freeAfter: 1,
+      },
+      {
+        round: 2,
+        proposals: 1,
+        held: 1,
+        refused: 0,
+        displaced: 0,
+        freeAfter: 0,
+      },
+    ]);
+  });
+
+  it('records a displacement in the steps of the displaced student', () => {
+    const { results } = summarize(
+      result(
+        [
+          [1, null],
+          [2, 10],
+          [3, null],
+          [4, null],
+        ],
+        [
+          {
+            round: 1,
+            proposals: [
+              { studentId: 1, destinationId: 10, wishRank: 1, held: true },
+            ],
+            displaced: [],
+            freeAfter: 0,
+          },
+          {
+            round: 2,
+            proposals: [
+              { studentId: 2, destinationId: 10, wishRank: 1, held: true },
+            ],
+            displaced: [{ studentId: 1, destinationId: 10 }],
+            freeAfter: 1,
+          },
+        ],
+      ),
+    );
+
+    expect(results.find((r) => r.studentId === 1)!.steps).toEqual([
+      { round: 1, destinationId: 10, wishRank: 1, event: 'held' },
+      { round: 2, destinationId: 10, wishRank: null, event: 'displaced' },
+    ]);
   });
 });

@@ -78,6 +78,18 @@ describe('Simulations API (e2e)', () => {
     expect(statistics.blockingPairs).toBe(0);
   });
 
+  it('returns the rounds and the path of each student', async () => {
+    const { body } = await simulate({ configurationId: 1 }).expect(200);
+
+    expect(body.rounds.length).toBeGreaterThan(0);
+    expect(body.rounds[0].round).toBe(1);
+    expect(body.rounds.at(-1).freeAfter).toBe(0);
+    for (const outcome of body.results) {
+      expect(Array.isArray(outcome.steps)).toBe(true);
+      if (outcome.eliminated) expect(outcome.steps).toEqual([]);
+    }
+  });
+
   it('gives a different result once a criterion is changed', async () => {
     const id = await createGpaConfiguration();
     const before = await simulate({ configurationId: id }).expect(200);

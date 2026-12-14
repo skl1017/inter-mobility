@@ -126,6 +126,19 @@ lance l'affectation et renvoie, sans rien sauvegarder :
   sans place, répartition par rang de vœu obtenu, paires bloquantes ;
 - une ligne par étudiant : écarté ou non, score, destination, rang du vœu.
 
+### Déroulé par tours
+
+L'affectation Gale-Shapley se déroule par tours. À chaque tour, chaque étudiant
+sans place à qui il reste un vœu propose à son vœu suivant. Chaque destination
+garde les étudiants les mieux classés, dans la limite de ses places : un
+étudiant déjà retenu peut alors être **évincé** par de meilleurs candidats, et
+il proposera à son vœu suivant au tour d'après. L'algorithme s'arrête quand plus
+aucun étudiant ne peut proposer.
+
+La simulation renvoie un résumé de chaque tour et le parcours de chaque étudiant
+(retenu, refusé, évincé). L'ordre des propositions ne change pas le résultat
+final, qui reste la même affectation stable.
+
 Si la validation échoue (donnée manquante, configuration invalide), la route
 répond `422` avec le message de l'exception, sans calculer. La sauvegarde et
 le rejeu à l'identique arrivent avec #53.

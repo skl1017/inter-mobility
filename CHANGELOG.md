@@ -8,6 +8,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Added
 
+- Connexion de l'espace administration, déconnexion, garde de route par rôle et tests du frontend (Vitest, Testing Library) lancés par `npm test` et la CI.
+- Le frontend appelle l'API sur sa propre origine (`/api`) pour que le cookie de session soit envoyé en production (ADR 0009).
 - Route d'administration `POST /api/simulations` qui lance une affectation avec une configuration et renvoie ses statistiques et le résultat de chaque étudiant.
 - Route d'administration `GET /api/students` qui liste les étudiants, leurs attributs et leurs vœux ordonnés.
 - Route `GET /api/destinations` qui liste le catalogue, trié par nom et paginé.

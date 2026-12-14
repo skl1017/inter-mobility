@@ -2,27 +2,114 @@ export type ApiHealth = {
   status: 'ok'
 }
 
+export type Role = 'student' | 'admin'
+
+export type Account = {
+  id: number
+  email: string
+  role: Role
+}
+
+export type FieldError = {
+  field: string
+  message: string
+}
+
+// Error sent by the API, or a network failure (status 0).
+export class ApiError extends Error {
+  status: number
+  errors: FieldError[]
+
+  constructor(status: number, message: string, errors: FieldError[] = []) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.errors = errors
+  }
+}
+
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(/\/$/, '')
 
-function isApiHealth(value: unknown): value is ApiHealth {
+function isFieldError(value: unknown): value is FieldError {
   return (
     typeof value === 'object' &&
     value !== null &&
-    'status' in value &&
-    value.status === 'ok'
+    'field' in value &&
+    typeof value.field === 'string' &&
+    'message' in value &&
+    typeof value.message === 'string'
   )
 }
 
-export async function getApiHealth(): Promise<ApiHealth> {
-  const response = await fetch(`${apiBaseUrl}/health`)
-  if (!response.ok) {
-    throw new Error(`Le backend a répondu avec le statut ${response.status}.`)
+async function toApiError(response: Response): Promise<ApiError> {
+  const body: unknown = await response.json().catch(() => null)
+  const fallback = `Le serveur a répondu avec le statut ${response.status}.`
+  if (typeof body !== 'object' || body === null) {
+    return new ApiError(response.status, fallback)
+  }
+  const message = 'message' in body && typeof body.message === 'string' ? body.message : fallback
+  const errors = 'errors' in body && Array.isArray(body.errors) ? body.errors.filter(isFieldError) : []
+  return new ApiError(response.status, message, errors)
+}
+
+// Calls the API with the session cookie. Returns the parsed JSON body, or
+// undefined for an empty response (204).
+export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, {
+      ...init,
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...init.headers,
+      },
+    })
+  } catch {
+    throw new ApiError(0, 'Le serveur est injoignable. Vérifiez votre connexion puis réessayez.')
   }
 
-  const body: unknown = await response.json()
+  if (!response.ok) {
+    throw await toApiError(response)
+  }
+  if (response.status === 204) {
+    return undefined as T
+  }
+  return (await response.json()) as T
+}
+
+function isApiHealth(value: unknown): value is ApiHealth {
+  return typeof value === 'object' && value !== null && 'status' in value && value.status === 'ok'
+}
+
+export async function getApiHealth(): Promise<ApiHealth> {
+  const body = await apiFetch<unknown>('/health')
   if (!isApiHealth(body)) {
     throw new Error('La réponse de santé du backend est invalide.')
   }
-
   return body
+}
+
+export function login(email: string, password: string): Promise<Account> {
+  return apiFetch<Account>('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  })
+}
+
+export function logout(): Promise<void> {
+  return apiFetch<void>('/auth/logout', { method: 'POST' })
+}
+
+// The logged-in account, or null without a session.
+export async function getMe(): Promise<Account | null> {
+  try {
+    return await apiFetch<Account>('/auth/me')
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      return null
+    }
+    throw error
+  }
 }

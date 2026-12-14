@@ -65,6 +65,12 @@ npm run test:e2e    # tests de bout en bout
 npm run lint        # linter
 ```
 
+```bash
+cd frontend
+npm test            # tests unitaires (Vitest, Testing Library)
+npm run lint        # linter
+```
+
 ## Documentation
 
 - [Documentation technique](docs/)

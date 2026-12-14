@@ -6,10 +6,7 @@ import {
   type GenerationParameters,
 } from '../rules/attribute.entity.js';
 import { GenerationSettings } from './generation-settings.entity.js';
-import { effectiveSeed } from './generator.js';
-
-// Target name of the wishes in the generation API (not an attribute key).
-export const WISHES_TARGET = 'wishes';
+import { effectiveSeed, WISHES_TARGET } from './generator.js';
 
 export type GenerationField = {
   key: string;

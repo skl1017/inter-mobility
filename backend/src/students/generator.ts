@@ -4,6 +4,9 @@ import type { StudentAttributes } from './student.entity.js';
 
 export const WISHES_PER_STUDENT = 5;
 
+// Target name of the wishes, next to the attribute keys.
+export const WISHES_TARGET = 'wishes';
+
 type AttributeDefinition = Pick<Attribute, 'key' | 'type' | 'generation'>;
 
 // Attributes generated at the start (see docs/data.md).
@@ -195,4 +198,52 @@ export function generateStudents(options: {
     ),
     wishes: studentWishes,
   }));
+}
+
+// Rebuilds the generated values of the targeted fields, in student order.
+// Everything else is kept as it is; the inputs are not modified.
+export function regenerateStudents(options: {
+  attributes: (AttributeDefinition & { seed: number | null })[];
+  current: StudentAttributes[];
+  seed: number;
+  wishesSeed: number | null;
+  destinationIds: number[];
+  targets: string[];
+}): { attributes: StudentAttributes[]; wishes: number[][] | null } {
+  const { attributes, current, seed, wishesSeed, destinationIds, targets } =
+    options;
+  const byKey = new Map(
+    attributes.map((attribute) => [attribute.key, attribute]),
+  );
+
+  for (const target of targets) {
+    if (target !== WISHES_TARGET && !byKey.has(target)) {
+      throw new GeneratorError(`Champ « ${target} » inconnu.`);
+    }
+  }
+
+  let result = current.map((student) => ({ ...student }));
+  for (const target of targets) {
+    const attribute = byKey.get(target);
+    if (!attribute) continue;
+    const values = generateAttributeValues(
+      attribute,
+      current.length,
+      effectiveSeed(seed, attribute.seed),
+    );
+    result = result.map((student, index) => ({
+      ...student,
+      [target]: values[index],
+    }));
+  }
+
+  const wishes = targets.includes(WISHES_TARGET)
+    ? generateWishes(
+        current.length,
+        destinationIds,
+        effectiveSeed(seed, wishesSeed),
+      )
+    : null;
+
+  return { attributes: result, wishes };
 }

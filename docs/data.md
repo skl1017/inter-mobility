@@ -57,6 +57,8 @@ Génère **1 000 étudiants fictifs** de façon **reproductible** : avec la mêm
 
 La seed par attribut garantit qu'**ajouter un attribut ne modifie aucune valeur existante**.
 
+Chaque champ peut avoir sa **seed propre** ; à défaut, il utilise la seed globale enregistrée en base (`GET /api/generation`). La seed globale ne peut changer qu'en régénérant toutes les données, et une seed propre ne change qu'avec le champ qu'elle produit (ADR 0010).
+
 Attributs initiaux :
 
 | Clé | Nom | Type | Génération |

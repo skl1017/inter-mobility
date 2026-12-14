@@ -99,6 +99,7 @@ describe('Attribute, Configuration and Criterion', () => {
         name: 'Engagement associatif',
         type: 'boolean',
         generation: { probability: 0.3 },
+        seed: null,
       });
     });
 

@@ -23,7 +23,10 @@ export class RulesService {
 
   // Defines an attribute and generates its value for every student, in one
   // transaction: no student is ever left without a value.
-  async addAttribute(attribute: Attribute, seed = SEED): Promise<void> {
+  async addAttribute(
+    attribute: Omit<Attribute, 'seed'>,
+    seed = SEED,
+  ): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       await manager.insert(Attribute, attribute);
 

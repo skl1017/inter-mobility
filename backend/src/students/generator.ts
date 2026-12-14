@@ -37,6 +37,14 @@ export const INITIAL_ATTRIBUTES: Pick<
   },
 ];
 
+// Seed really used by a field: its own seed, or the global one.
+export function effectiveSeed(
+  globalSeed: number,
+  ownSeed: number | null,
+): number {
+  return ownSeed ?? globalSeed;
+}
+
 export class GeneratorError extends Error {
   constructor(message: string) {
     super(message);

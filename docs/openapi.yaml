@@ -199,8 +199,9 @@ paths:
       tags: [Destinations]
       summary: Lister les destinations
       description: |
-        Prévue. Étudiant et admin. Les filtres se combinent (ET logique).
-        Résultats triés par nom.
+        Disponible (pagination seulement). Étudiant et admin. Résultats
+        triés par nom. Les filtres `country`, `englishScore` et `gpa` sont
+        prévus (#36) : ils se combineront (ET logique).
       operationId: listDestinations
       parameters:
         - name: country

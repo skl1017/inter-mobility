@@ -215,3 +215,47 @@ export function runSimulation(configurationId: number): Promise<Simulation> {
     body: JSON.stringify({ configurationId }),
   })
 }
+
+// A generated field: an attribute, or the wishes (type and generation null).
+export type GenerationField = {
+  key: string
+  name: string
+  type: 'number' | 'integer' | 'boolean' | null
+  generation: Record<string, number> | null
+  // Own seed of the field, null when it uses the global seed.
+  seed: number | null
+  // Seed really used to generate the field.
+  effectiveSeed: number
+}
+
+export type Generation = {
+  seed: number
+  fields: GenerationField[]
+}
+
+export type RegenerationResult = {
+  // Keys of the regenerated fields.
+  regenerated: string[]
+  studentCount: number
+  generation: Generation
+}
+
+// `seed` only goes with targets 'all'. `seeds` gives an own seed per field,
+// null clears it.
+export type RegenerateRequest = {
+  seed?: number
+  seeds?: Record<string, number | null>
+  targets: 'all' | string[]
+}
+
+export function getGeneration(): Promise<Generation> {
+  return apiFetch<Generation>('/generation')
+}
+
+// Changes the data of the 1 000 students, in place (ADR 0010).
+export function regenerate(request: RegenerateRequest): Promise<RegenerationResult> {
+  return apiFetch<RegenerationResult>('/generation/regenerate', {
+    method: 'POST',
+    body: JSON.stringify(request),
+  })
+}

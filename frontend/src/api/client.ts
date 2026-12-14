@@ -167,6 +167,15 @@ export type AssignmentStatistics = {
   blockingPairs: number
 }
 
+// One step of a student's path, round by round.
+export type StudentStep = {
+  round: number
+  destinationId: number
+  // Rank of the proposed wish; null for a displacement.
+  wishRank: number | null
+  event: 'held' | 'refused' | 'displaced'
+}
+
 export type StudentOutcome = {
   studentId: number
   eliminated: boolean
@@ -175,6 +184,18 @@ export type StudentOutcome = {
   destinationId: number | null
   // Rank of the obtained wish (1 = favourite), null without a destination.
   wishRank: number | null
+  // Path by round. Empty when eliminated by a threshold.
+  steps: StudentStep[]
+}
+
+// What happened in one round, as counts.
+export type RoundSummary = {
+  round: number
+  proposals: number
+  held: number
+  refused: number
+  displaced: number
+  freeAfter: number
 }
 
 export type Simulation = {
@@ -182,6 +203,7 @@ export type Simulation = {
   configurationName: string
   algorithm: string
   statistics: AssignmentStatistics
+  rounds: RoundSummary[]
   results: StudentOutcome[]
 }
 

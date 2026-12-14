@@ -81,7 +81,7 @@ describe('Generation API (e2e)', () => {
   });
 
   describe('POST /api/generation/regenerate', () => {
-    const regenerate = (body: unknown, cookie = admin) =>
+    const regenerate = (body: object, cookie = admin) =>
       http()
         .post('/api/generation/regenerate')
         .set('Cookie', cookie)

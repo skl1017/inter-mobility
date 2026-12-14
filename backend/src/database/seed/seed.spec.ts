@@ -9,6 +9,7 @@ import { Destination } from '../../destinations/destination.entity.js';
 import { Attribute } from '../../rules/attribute.entity.js';
 import { Configuration } from '../../rules/configuration.entity.js';
 import { Criterion } from '../../rules/criterion.entity.js';
+import { GenerationSettings } from '../../students/generation-settings.entity.js';
 import { Student } from '../../students/student.entity.js';
 import argon2 from 'argon2';
 import { AssignmentsService } from '../../assignments/assignments.service.js';
@@ -53,6 +54,7 @@ describe('seedDatabase', () => {
         Configuration,
         Criterion,
         User,
+        GenerationSettings,
       ],
     });
     await dataSource.initialize();
@@ -199,5 +201,44 @@ describe('seedDatabase', () => {
       expect(others).toEqual(before.students[index].attributes);
     });
     expect(after.wishes).toEqual(before.wishes);
+  });
+  it('stores the seed the data was generated from', async () => {
+    await seed();
+
+    expect(
+      await dataSource
+        .getRepository(GenerationSettings)
+        .findOneByOrFail({ id: 1 }),
+    ).toEqual({ id: 1, seed: 42, wishesSeed: null });
+  });
+
+  it('stores the seed given to the seed command', async () => {
+    await seedDatabase(dataSource, {
+      passwords: TEST_PASSWORDS,
+      seed: 7,
+      studentCount: 3,
+    });
+
+    expect(
+      await dataSource
+        .getRepository(GenerationSettings)
+        .findOneByOrFail({ id: 1 }),
+    ).toEqual({ id: 1, seed: 7, wishesSeed: null });
+  });
+
+  it('clears the own seeds of the attributes, as the data uses the global seed', async () => {
+    await dataSource
+      .getRepository(Attribute)
+      .update({ key: 'gpa' }, { seed: 5 });
+
+    await seed();
+
+    expect(
+      (
+        await dataSource
+          .getRepository(Attribute)
+          .findOneByOrFail({ key: 'gpa' })
+      ).seed,
+    ).toBeNull();
   });
 });

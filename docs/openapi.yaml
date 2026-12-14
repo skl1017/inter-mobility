@@ -48,6 +48,8 @@ tags:
     description: Résultat expliqué de l'étudiant connecté (#54).
   - name: Étudiants
     description: Étudiants, attributs et vœux, consultés par l'administration (#147).
+  - name: Génération
+    description: Seeds des données générées, consultées par l'administration (#161, ADR 0010).
   - name: Attributs
     description: Données des étudiants utilisables par le moteur de règles (admin, #38).
   - name: Configurations
@@ -400,6 +402,41 @@ paths:
                 error: Not Found
                 message: Aucun résultat n'est encore disponible.
 
+  /api/generation:
+    get:
+      tags: [Génération]
+      summary: Lire les seeds de génération
+      description: |
+        Admin uniquement. Renvoie la seed globale et, pour chaque champ généré
+        (chaque attribut, puis les vœux), la seed propre et la seed réellement
+        utilisée.
+      operationId: getGeneration
+      responses:
+        "200":
+          description: Les seeds.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Generation"
+              example:
+                seed: 42
+                fields:
+                  - key: gpa
+                    name: Moyenne générale (GPA)
+                    type: number
+                    generation: { min: 0, max: 4 }
+                    seed: null
+                    effectiveSeed: 42
+                  - key: wishes
+                    name: Vœux
+                    type: null
+                    generation: null
+                    seed: null
+                    effectiveSeed: 42
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /api/students:
     get:
       tags: [Étudiants]
@@ -1479,6 +1516,46 @@ components:
           type: integer
           description: Étudiants sans place à qui il reste un vœu, après ce tour.
 
+    Generation:
+      type: object
+      description: Seed globale et seeds des champs générés.
+      required: [seed, fields]
+      properties:
+        seed:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/GenerationField"
+    GenerationField:
+      type: object
+      description: Un champ généré. `wishes` n'est pas un attribut ; son type et ses paramètres sont null.
+      required: [key, name, type, generation, seed, effectiveSeed]
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          enum: [number, integer, boolean]
+          nullable: true
+        generation:
+          type: object
+          additionalProperties:
+            type: number
+          nullable: true
+        seed:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Seed propre du champ ; null = seed globale.
+        effectiveSeed:
+          type: integer
+          minimum: 0
+          description: Seed réellement utilisée pour générer le champ.
     StudentSummary:
       type: object
       description: Un étudiant vu par l'administration. Le mot de passe n'est jamais renvoyé.

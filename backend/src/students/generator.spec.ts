@@ -1,4 +1,5 @@
 import {
+  effectiveSeed,
   GeneratorError,
   INITIAL_ATTRIBUTES,
   WISHES_PER_STUDENT,
@@ -144,5 +145,15 @@ describe('generateWishes', () => {
     expect(() => generateWishes(10, [1, 2, 3, 4, 4], SEED)).toThrow(
       'Il faut au moins 5 destinations distinctes',
     );
+  });
+});
+
+describe('effectiveSeed', () => {
+  it('uses the global seed when the field has no seed of its own', () => {
+    expect(effectiveSeed(42, null)).toBe(42);
+  });
+
+  it('uses the own seed of the field when it has one', () => {
+    expect(effectiveSeed(42, 7)).toBe(7);
   });
 });

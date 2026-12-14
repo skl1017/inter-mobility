@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Added
 
+- Route d'administration `GET /api/generation` : seed globale et seed utilisée par chaque champ généré. Les seeds sont enregistrées en base (ADR 0010).
 - La simulation renvoie le déroulé de l'affectation tour par tour : résumé de chaque tour et parcours de chaque étudiant (retenu, refusé, évincé).
 - Page « Simulation » : tableau du déroulé tour par tour et parcours dépliable de chaque étudiant (retenu, refusé, évincé).
 - Page « Simulation » de l'espace administration : lancement de l'affectation avec la configuration par défaut, statistiques, affectation de chaque étudiant avec son statut écrit en toutes lettres, et filtre par statut.

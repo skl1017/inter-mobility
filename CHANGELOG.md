@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Added
 
+- Page « Données générées » de l'espace administration : changer la seed globale et la seed de chaque champ, et régénérer les données sans relancer le seed (ADR 0010).
 - Route d'administration `POST /api/generation/regenerate` : régénère toutes les données ou certains champs avec de nouvelles seeds, sans détruire comptes ni sessions (ADR 0010).
 - Route d'administration `GET /api/generation` : seed globale et seed utilisée par chaque champ généré. Les seeds sont enregistrées en base (ADR 0010).
 - La simulation renvoie le déroulé de l'affectation tour par tour : résumé de chaque tour et parcours de chaque étudiant (retenu, refusé, évincé).

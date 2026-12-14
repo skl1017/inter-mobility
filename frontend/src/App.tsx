@@ -5,6 +5,7 @@ import { homePath } from './auth/homePath'
 import RequireRole from './auth/RequireRole'
 import AppLayout, { type SpaceProps } from './layouts/AppLayout'
 import AdminDashboard from './pages/AdminDashboard'
+import AdminGenerationPage from './pages/AdminGenerationPage'
 import AdminSimulationPage from './pages/AdminSimulationPage'
 import AdminStudentsPage from './pages/AdminStudentsPage'
 import LoginPage from './pages/LoginPage'
@@ -36,6 +37,7 @@ const adminSpace: SpaceProps = {
     { label: 'Vue d’ensemble', to: '/admin', end: true },
     { label: 'Étudiants', to: '/admin/students', end: false },
     { label: 'Simulation', to: '/admin/simulation', end: false },
+    { label: 'Données', to: '/admin/generation', end: false },
   ],
   note: {
     title: 'Affectations',
@@ -112,6 +114,7 @@ function App() {
               <Route index element={<AdminDashboard />} />
               <Route path="students" element={<AdminStudentsPage />} />
               <Route path="simulation" element={<AdminSimulationPage />} />
+              <Route path="generation" element={<AdminGenerationPage />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFound />} />

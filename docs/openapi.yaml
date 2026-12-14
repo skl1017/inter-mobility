@@ -46,6 +46,8 @@ tags:
     description: Les 5 vœux ordonnés de l'étudiant connecté (#37).
   - name: Résultat
     description: Résultat expliqué de l'étudiant connecté (#54).
+  - name: Étudiants
+    description: Étudiants, attributs et vœux, consultés par l'administration (#147).
   - name: Attributs
     description: Données des étudiants utilisables par le moteur de règles (admin, #38).
   - name: Configurations
@@ -397,6 +399,36 @@ paths:
                 statusCode: 404
                 error: Not Found
                 message: Aucun résultat n'est encore disponible.
+
+  /api/students:
+    get:
+      tags: [Étudiants]
+      summary: Lister les étudiants
+      description: |
+        Disponible. Admin uniquement. Tous les étudiants, triés par
+        identifiant, sans pagination (1 000 étudiants, environ 150 Ko) :
+        l'interface pagine côté client.
+      operationId: listStudents
+      responses:
+        "200":
+          description: Tous les étudiants.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudentSummary"
+              example:
+                - id: 1
+                  email: etudiant1@inter-mobility.example
+                  attributes:
+                    gpa: 3.2
+                    english_score: 810
+                  wishes: [22, 4, 33, 7, 21]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /api/attributes:
     get:
@@ -1405,6 +1437,30 @@ components:
           minimum: 1
           maximum: 5
           description: Rang du vœu obtenu (1 = vœu préféré) ; `null` sans affectation.
+
+    StudentSummary:
+      type: object
+      description: Un étudiant vu par l'administration. Le mot de passe n'est jamais renvoyé.
+      required: [id, email, attributes, wishes]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        attributes:
+          type: object
+          description: Valeurs des attributs, par clé d'attribut.
+          additionalProperties:
+            oneOf:
+              - type: number
+              - type: boolean
+        wishes:
+          type: array
+          description: Identifiants des destinations demandées, vœu 1 en premier.
+          maxItems: 5
+          items:
+            type: integer
 
     Simulation:
       type: object

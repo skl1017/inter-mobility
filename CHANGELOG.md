@@ -9,6 +9,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 ### Added
 
 - Route d'administration `POST /api/simulations` qui lance une affectation avec une configuration et renvoie ses statistiques et le résultat de chaque étudiant.
+- Route d'administration `GET /api/students` qui liste les étudiants, leurs attributs et leurs vœux ordonnés.
 - Route `GET /api/destinations` qui liste le catalogue, trié par nom et paginé.
 - Routes d'administration pour lister, créer, remplacer une configuration et modifier un critère (poids, diviseur, seuil).
 

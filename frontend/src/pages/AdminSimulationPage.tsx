@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ApiError, type Simulation, type StudentOutcome, runSimulation } from '../api/client'
 import { Pagination } from '../components/Pagination'
 import { useApi } from '../hooks/useApi'
+import { describeStep } from '../lib/describeStep'
 import { destinationLabel } from '../lib/destinationLabel'
 import { loadStudentsAndDestinations } from '../lib/loadStudentsAndDestinations'
 
@@ -67,6 +68,7 @@ function AdminSimulationPage() {
   }
 
   const simulation = run.status === 'done' ? run.simulation : null
+  const nameOf = (studentId: number) => emails.get(studentId) ?? `Étudiant n°${studentId}`
   const filtered = (simulation?.results ?? []).filter((outcome) => matchesFilter(outcome, filter))
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const currentPage = Math.min(page, pageCount)
@@ -168,6 +170,39 @@ function AdminSimulationPage() {
                 </tbody>
               </table>
 
+              <h3 className="section-heading">Déroulé de l’algorithme</h3>
+              <p>
+                Affectation terminée en {simulation.rounds.length}{' '}
+                {simulation.rounds.length > 1 ? 'tours' : 'tour'}.
+              </p>
+              <div className="table-wrapper" tabIndex={0}>
+                <table className="data-table">
+                  <caption>Déroulé tour par tour</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Tour</th>
+                      <th scope="col">Propositions</th>
+                      <th scope="col">Retenues</th>
+                      <th scope="col">Refusées</th>
+                      <th scope="col">Évincés</th>
+                      <th scope="col">Encore libres</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {simulation.rounds.map((round) => (
+                      <tr key={round.round}>
+                        <th scope="row">Tour {round.round}</th>
+                        <td>{round.proposals}</td>
+                        <td>{round.held}</td>
+                        <td>{round.refused}</td>
+                        <td>{round.displaced}</td>
+                        <td>{round.freeAfter}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
               <div className="form-field filter-field">
                 <label htmlFor="status-filter">Filtrer par statut</label>
                 <select
@@ -198,12 +233,13 @@ function AdminSimulationPage() {
                           <th scope="col">Score</th>
                           <th scope="col">Destination obtenue</th>
                           <th scope="col">Statut</th>
+                          <th scope="col">Parcours</th>
                         </tr>
                       </thead>
                       <tbody>
                         {visible.map((outcome) => (
                           <tr key={outcome.studentId}>
-                            <td>{emails.get(outcome.studentId) ?? `Étudiant n°${outcome.studentId}`}</td>
+                            <td>{nameOf(outcome.studentId)}</td>
                             <td>{outcome.score === null ? '—' : outcome.score.toFixed(2)}</td>
                             <td>
                               {outcome.destinationId === null
@@ -211,6 +247,25 @@ function AdminSimulationPage() {
                                 : destinationLabel(destinations, outcome.destinationId)}
                             </td>
                             <td>{statusLabel(outcome)}</td>
+                            <td>
+                              {outcome.eliminated ? (
+                                'Éliminé par un seuil avant l’affectation : aucune proposition.'
+                              ) : outcome.steps.length === 0 ? (
+                                'Aucun vœu : aucune proposition.'
+                              ) : (
+                                <details>
+                                  <summary>
+                                    Parcours de {nameOf(outcome.studentId)} ({outcome.steps.length}{' '}
+                                    {outcome.steps.length > 1 ? 'étapes' : 'étape'})
+                                  </summary>
+                                  <ol className="steps">
+                                    {outcome.steps.map((step) => (
+                                      <li key={step.round}>{describeStep(step, destinations)}</li>
+                                    ))}
+                                  </ol>
+                                </details>
+                              )}
+                            </td>
                           </tr>
                         ))}
                       </tbody>

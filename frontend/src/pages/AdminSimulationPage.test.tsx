@@ -38,11 +38,39 @@ const simulation = {
     wishRankCounts: [1, 1, 0, 0, 0],
     blockingPairs: 0,
   },
+  rounds: [
+    { round: 1, proposals: 3, held: 1, refused: 2, displaced: 0, freeAfter: 1 },
+    { round: 2, proposals: 1, held: 1, refused: 0, displaced: 0, freeAfter: 0 },
+  ],
   results: [
-    { studentId: 1, eliminated: false, score: 0.5123, destinationId: 22, wishRank: 1 },
-    { studentId: 2, eliminated: false, score: 0.4, destinationId: 33, wishRank: 2 },
-    { studentId: 3, eliminated: true, score: null, destinationId: null, wishRank: null },
-    { studentId: 4, eliminated: false, score: 0.2, destinationId: null, wishRank: null },
+    {
+      studentId: 1,
+      eliminated: false,
+      score: 0.5123,
+      destinationId: 22,
+      wishRank: 1,
+      steps: [{ round: 1, destinationId: 22, wishRank: 1, event: 'held' }],
+    },
+    {
+      studentId: 2,
+      eliminated: false,
+      score: 0.4,
+      destinationId: 33,
+      wishRank: 2,
+      steps: [
+        { round: 1, destinationId: 22, wishRank: 1, event: 'refused' },
+        { round: 2, destinationId: 33, wishRank: 2, event: 'held' },
+      ],
+    },
+    { studentId: 3, eliminated: true, score: null, destinationId: null, wishRank: null, steps: [] },
+    {
+      studentId: 4,
+      eliminated: false,
+      score: 0.2,
+      destinationId: null,
+      wishRank: null,
+      steps: [{ round: 1, destinationId: 22, wishRank: 1, event: 'refused' }],
+    },
   ],
 }
 
@@ -149,5 +177,43 @@ describe('AdminSimulationPage', () => {
 
     expect(screen.getByRole('button', { name: 'Calcul en cours…' })).toBeDisabled()
     expect(screen.getByRole('status')).toHaveTextContent('Calcul en cours…')
+  })
+
+  it('shows each round of the algorithm', async () => {
+    mockFetch(routes())
+    render(<AdminSimulationPage />)
+    await runAssignment()
+    await screen.findByRole('heading', { name: 'Résultat' })
+
+    expect(screen.getByText('Affectation terminée en 2 tours.')).toBeInTheDocument()
+    const rounds = screen.getByRole('table', { name: 'Déroulé tour par tour' })
+    expect(within(rounds).getByRole('row', { name: 'Tour 1 3 1 2 0 1' })).toBeInTheDocument()
+    expect(within(rounds).getByRole('row', { name: 'Tour 2 1 1 0 0 0' })).toBeInTheDocument()
+  })
+
+  it('shows the path of a student only on demand', async () => {
+    mockFetch(routes())
+    render(<AdminSimulationPage />)
+    await runAssignment()
+    await screen.findByRole('table', { name: 'Affectation de chaque étudiant' })
+    const step = 'Tour 2 : propose Destination n°33 inconnue (vœu 2), retenu provisoirement'
+
+    expect(screen.getByText(step)).not.toBeVisible()
+
+    await userEvent.setup().click(
+      screen.getByText('Parcours de etudiant2@inter-mobility.example (2 étapes)'),
+    )
+
+    expect(screen.getByText(step)).toBeVisible()
+  })
+
+  it('explains that an eliminated student made no proposal', async () => {
+    mockFetch(routes())
+    render(<AdminSimulationPage />)
+    await runAssignment()
+
+    expect(
+      await screen.findByText('Éliminé par un seuil avant l’affectation : aucune proposition.'),
+    ).toBeInTheDocument()
   })
 })

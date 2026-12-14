@@ -113,3 +113,44 @@ export async function getMe(): Promise<Account | null> {
     throw error
   }
 }
+
+export type Destination = {
+  id: number
+  name: string
+  city: string
+  country: string
+  latitude: number
+  longitude: number
+  seats: number
+  minGpa: number
+  minEnglishScore: number
+  sourceUrl: string
+}
+
+export type DestinationPage = {
+  items: Destination[]
+  page: number
+  limit: number
+  total: number
+}
+
+// Attribute values by key. A new attribute appears without any change here.
+export type StudentAttributes = Record<string, number | boolean>
+
+export type StudentSummary = {
+  id: number
+  email: string
+  attributes: StudentAttributes
+  // Destination ids, favourite first.
+  wishes: number[]
+}
+
+// The whole catalogue in one call: the API caps a page at 100 items and the
+// catalogue has 50.
+export function getDestinations(): Promise<Destination[]> {
+  return apiFetch<DestinationPage>('/destinations?limit=100').then((page) => page.items)
+}
+
+export function getStudents(): Promise<StudentSummary[]> {
+  return apiFetch<StudentSummary[]>('/students')
+}

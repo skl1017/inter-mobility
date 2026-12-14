@@ -1,8 +1,10 @@
-import { Controller, Get } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { Roles } from '../auth/auth.decorators.js';
+import { parseRegenerateDto } from './dto/regenerate.dto.js';
 import {
   GenerationService,
   type GenerationView,
+  type RegenerationResult,
 } from './generation.service.js';
 
 @Controller('api/generation')
@@ -14,5 +16,12 @@ export class GenerationController {
   @Get()
   get(): Promise<GenerationView> {
     return this.generation.get();
+  }
+
+  // 200, not 201: the regeneration replaces existing values, it creates nothing.
+  @Post('regenerate')
+  @HttpCode(200)
+  regenerate(@Body() body: unknown): Promise<RegenerationResult> {
+    return this.generation.regenerate(parseRegenerateDto(body));
   }
 }

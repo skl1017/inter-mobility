@@ -154,3 +154,42 @@ export function getDestinations(): Promise<Destination[]> {
 export function getStudents(): Promise<StudentSummary[]> {
   return apiFetch<StudentSummary[]>('/students')
 }
+
+export type AssignmentStatistics = {
+  studentCount: number
+  assignedCount: number
+  eliminatedCount: number
+  // Retained by the thresholds but left without a place.
+  unassignedCount: number
+  // wishRankCounts[0]: students who got their wish 1, and so on.
+  wishRankCounts: number[]
+  // 0 when the assignment is stable.
+  blockingPairs: number
+}
+
+export type StudentOutcome = {
+  studentId: number
+  eliminated: boolean
+  // null when eliminated.
+  score: number | null
+  destinationId: number | null
+  // Rank of the obtained wish (1 = favourite), null without a destination.
+  wishRank: number | null
+}
+
+export type Simulation = {
+  configurationId: number
+  configurationName: string
+  algorithm: string
+  statistics: AssignmentStatistics
+  results: StudentOutcome[]
+}
+
+// Runs an assignment without saving it. The API answers 422 when the data
+// or the configuration is invalid, with a message ready to show.
+export function runSimulation(configurationId: number): Promise<Simulation> {
+  return apiFetch<Simulation>('/simulations', {
+    method: 'POST',
+    body: JSON.stringify({ configurationId }),
+  })
+}

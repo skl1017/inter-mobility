@@ -26,7 +26,7 @@ export class AssignmentsService {
   // one line per student. Nothing is saved yet (#53).
   async simulate(configurationId: number) {
     const configuration = await this.loadConfiguration(configurationId);
-    const { statistics, results } = summarize(
+    const { statistics, rounds, results } = summarize(
       await this.compute(configuration),
     );
     return {
@@ -34,6 +34,7 @@ export class AssignmentsService {
       configurationName: configuration.name,
       algorithm: configuration.algorithm,
       statistics,
+      rounds,
       results,
     };
   }

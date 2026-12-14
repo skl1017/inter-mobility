@@ -1419,7 +1419,7 @@ components:
 
     StudentOutcome:
       type: object
-      required: [studentId, eliminated, score, destinationId, wishRank]
+      required: [studentId, eliminated, score, destinationId, wishRank, steps]
       properties:
         studentId:
           type: integer
@@ -1437,6 +1437,47 @@ components:
           minimum: 1
           maximum: 5
           description: Rang du vœu obtenu (1 = vœu préféré) ; `null` sans affectation.
+        steps:
+          type: array
+          description: Parcours de l'étudiant, tour par tour ; vide s'il est écarté par un seuil.
+          items:
+            $ref: "#/components/schemas/StudentStep"
+
+    StudentStep:
+      type: object
+      required: [round, destinationId, wishRank, event]
+      properties:
+        round:
+          type: integer
+          minimum: 1
+        destinationId:
+          type: integer
+        wishRank:
+          type: [integer, "null"]
+          description: Rang du vœu proposé ; `null` pour une éviction.
+        event:
+          type: string
+          enum: [held, refused, displaced]
+          description: "`held` : retenu provisoirement ; `refused` : refusé ; `displaced` : évincé par des étudiants mieux classés."
+
+    RoundSummary:
+      type: object
+      required: [round, proposals, held, refused, displaced, freeAfter]
+      properties:
+        round:
+          type: integer
+          minimum: 1
+        proposals:
+          type: integer
+        held:
+          type: integer
+        refused:
+          type: integer
+        displaced:
+          type: integer
+        freeAfter:
+          type: integer
+          description: Étudiants sans place à qui il reste un vœu, après ce tour.
 
     StudentSummary:
       type: object
@@ -1464,7 +1505,7 @@ components:
 
     Simulation:
       type: object
-      required: [configurationId, configurationName, algorithm, statistics, results]
+      required: [configurationId, configurationName, algorithm, statistics, rounds, results]
       properties:
         configurationId:
           type: integer
@@ -1503,6 +1544,11 @@ components:
             unassignedCount: 0
             wishRankCounts: [206, 0, 0, 0, 0]
             blockingPairs: 0
+        rounds:
+          type: array
+          description: Déroulé de l'algorithme, un résumé par tour.
+          items:
+            $ref: "#/components/schemas/RoundSummary"
         results:
           type: array
           description: Une ligne par étudiant, par identifiant croissant.

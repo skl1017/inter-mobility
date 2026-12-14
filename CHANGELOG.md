@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Added
 
+- La simulation renvoie le déroulé de l'affectation tour par tour : résumé de chaque tour et parcours de chaque étudiant (retenu, refusé, évincé).
 - Page « Simulation » : tableau du déroulé tour par tour et parcours dépliable de chaque étudiant (retenu, refusé, évincé).
 - Page « Simulation » de l'espace administration : lancement de l'affectation avec la configuration par défaut, statistiques, affectation de chaque étudiant avec son statut écrit en toutes lettres, et filtre par statut.
 - Page « Étudiants » de l'espace administration : attributs, cinq vœux traduits en noms de destinations, recherche et pagination.

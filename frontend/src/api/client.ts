@@ -259,3 +259,73 @@ export function regenerate(request: RegenerateRequest): Promise<RegenerationResu
     body: JSON.stringify(request),
   })
 }
+
+export type ThresholdType = 'minimum' | 'maximum'
+
+// Eliminating threshold, on the raw value of the attribute.
+export type Threshold = { type: ThresholdType; value: number }
+
+export type CriterionSettings = {
+  attribute: string
+  weight: number
+  divisor: number
+  threshold?: Threshold
+}
+
+export type Configuration = {
+  id: number
+  name: string
+  algorithm: string
+  criteria: CriterionSettings[]
+  // Attribute keys, most important first: the tie-break order.
+  tieBreakOrder: string[]
+}
+
+// What the admin sends: the whole configuration, without its id.
+export type ConfigurationBody = Omit<Configuration, 'id'>
+
+export type AttributeDefinition = {
+  key: string
+  name: string
+  type: 'number' | 'integer' | 'boolean'
+  generation: Record<string, number>
+}
+
+export function getConfigurations(): Promise<Configuration[]> {
+  return apiFetch<Configuration[]>('/configurations')
+}
+
+export function getAttributes(): Promise<AttributeDefinition[]> {
+  return apiFetch<AttributeDefinition[]>('/attributes')
+}
+
+// Replaces the configuration: its criteria and tie-break order included.
+export function saveConfiguration(id: number, body: ConfigurationBody): Promise<Configuration> {
+  return apiFetch<Configuration>(`/configurations/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+}
+
+export type NewAttribute = {
+  key: string
+  name: string
+  type: AttributeDefinition['type']
+  generation: Record<string, number>
+}
+
+// Defines the attribute and generates its value for every student.
+export function createAttribute(body: NewAttribute): Promise<AttributeDefinition> {
+  return apiFetch<AttributeDefinition>('/attributes', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+// Only the name changes: key, type and generation stay as they are.
+export function renameAttribute(key: string, name: string): Promise<AttributeDefinition> {
+  return apiFetch<AttributeDefinition>(`/attributes/${encodeURIComponent(key)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ name }),
+  })
+}

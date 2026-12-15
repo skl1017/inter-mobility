@@ -530,7 +530,7 @@ paths:
     get:
       tags: [Attributs]
       summary: Lister les attributs
-      description: Prévue. Admin uniquement.
+      description: Disponible. Admin uniquement. Triés par clé, sans seed.
       operationId: listAttributes
       responses:
         "200":
@@ -558,7 +558,7 @@ paths:
       tags: [Attributs]
       summary: Ajouter un attribut et le générer
       description: |
-        Prévue. Admin uniquement. Définit l'attribut **et** génère sa valeur
+        Disponible. Admin uniquement. Définit l'attribut **et** génère sa valeur
         pour chaque étudiant, dans une seule transaction (étapes 1 et 2 de
         « Ajouter un critère », `docs/rules-engine.md`). La seed de l'attribut
         est dérivée de la seed globale et de sa clé : les valeurs existantes ne
@@ -615,6 +615,50 @@ paths:
                 errors:
                   - field: key
                     message: Cette clé est déjà utilisée. Choisissez une autre clé.
+
+    patch:
+      tags: [Attributs]
+      summary: Renommer un attribut
+      description: |
+        Disponible. Admin uniquement. Seul le nom change : la clé, le type et
+        les paramètres de génération restent fixes, donc les valeurs des
+        étudiants aussi.
+      operationId: renameAttribute
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+          example: absences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+            example:
+              name: Absences non justifiées
+      responses:
+        "200":
+          description: Attribut renommé.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attribute"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /api/configurations:
     get:

@@ -80,6 +80,8 @@ describe('findBlockingPairs', () => {
       .sort((a, b) => ((a * 13) % 41) - ((b * 13) % 41));
     const tense: MatchingInput = { students, destinations, ranking };
 
-    expect(findBlockingPairs(tense, galeShapleyStudents(tense))).toEqual([]);
+    expect(
+      findBlockingPairs(tense, galeShapleyStudents(tense).assignment),
+    ).toEqual([]);
   });
 });

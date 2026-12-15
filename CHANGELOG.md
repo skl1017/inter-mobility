@@ -6,6 +6,34 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+Version du Suivi 3 : espace d'administration (connexion, étudiants, simulation, données générées) et routes d'API associées.
+
+### Added
+
+- Page « Critères » de l'espace administration : modifier les critères d'une configuration (poids, diviseur, seuil, ajout et retrait, ordre de départage), sans toucher au code.
+- Route d'administration `GET /api/attributes` : liste les attributs, pour choisir un critère.
+- Routes d'administration `POST /api/attributes` (créer un attribut et générer ses valeurs) et `PATCH /api/attributes/{clé}` (renommer). La génération d'un attribut utilise la seed globale stockée, et non plus la constante de départ.
+- Section « Attributs » de la page « Critères » : créer et renommer un attribut.
+- Page « Données générées » de l'espace administration : changer la seed globale et la seed de chaque champ, et régénérer les données sans relancer le seed (ADR 0010).
+- Route d'administration `POST /api/generation/regenerate` : régénère toutes les données ou certains champs avec de nouvelles seeds, sans détruire comptes ni sessions (ADR 0010).
+- Route d'administration `GET /api/generation` : seed globale et seed utilisée par chaque champ généré. Les seeds sont enregistrées en base (ADR 0010).
+- La simulation renvoie le déroulé de l'affectation tour par tour : résumé de chaque tour et parcours de chaque étudiant (retenu, refusé, évincé).
+- Page « Simulation » : tableau du déroulé tour par tour et parcours dépliable de chaque étudiant (retenu, refusé, évincé).
+- Page « Simulation » de l'espace administration : lancement de l'affectation avec la configuration par défaut, statistiques, affectation de chaque étudiant avec son statut écrit en toutes lettres, et filtre par statut.
+- Page « Étudiants » de l'espace administration : attributs, cinq vœux traduits en noms de destinations, recherche et pagination.
+- Connexion de l'espace administration, déconnexion, garde de route par rôle et tests du frontend (Vitest, Testing Library) lancés par `npm test` et la CI.
+- Le frontend appelle l'API sur sa propre origine (`/api`) pour que le cookie de session soit envoyé en production (ADR 0009).
+- Route d'administration `POST /api/simulations` qui lance une affectation avec une configuration et renvoie ses statistiques et le résultat de chaque étudiant.
+- Route d'administration `GET /api/students` qui liste les étudiants, leurs attributs et leurs vœux ordonnés.
+- Route `GET /api/destinations` qui liste le catalogue, trié par nom et paginé.
+- Routes d'administration pour lister, créer, remplacer une configuration et modifier un critère (poids, diviseur, seuil).
+
+### Fixed
+
+- Déploiement de l'API sur Vercel : le framework `nestjs` est déclaré dans `backend/vercel.json`. L'API était publiée comme un site statique et répondait 404.
+
 ## [0.2.0] - 2026-12-11
 
 Version du Suivi 2 : cœur technique (générateur, moteur de règles, Gale-Shapley), authentification et déploiement continu.

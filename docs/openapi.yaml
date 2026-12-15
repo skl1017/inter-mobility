@@ -28,8 +28,8 @@ info:
       (ici : la plus récente) ;
     - les filtres continent, langue et coût du catalogue (#36), qui attendent
       les données correspondantes (#44) ;
-    - le versionnage des configurations (#38) : pour l'instant, chaque
-      exécution garde une copie immuable de sa configuration.
+    - le versionnage des configurations (#53) : pour l'instant, une
+      modification remplace l'ancienne valeur.
   license:
     name: MIT
 servers:
@@ -46,12 +46,16 @@ tags:
     description: Les 5 vœux ordonnés de l'étudiant connecté (#37).
   - name: Résultat
     description: Résultat expliqué de l'étudiant connecté (#54).
+  - name: Étudiants
+    description: Étudiants, attributs et vœux, consultés par l'administration (#147).
+  - name: Génération
+    description: Seeds des données générées, consultées par l'administration (#161, ADR 0010).
   - name: Attributs
     description: Données des étudiants utilisables par le moteur de règles (admin, #38).
   - name: Configurations
     description: Critères, ordre de départage et algorithme (admin, #38).
   - name: Exécutions
-    description: Affectations, statistiques et rejeu à l'identique (admin, #39, #53, #58).
+    description: Simulations, affectations sauvegardées, statistiques et rejeu à l'identique (admin, #39, #53, #58).
 
 paths:
   /api/health:
@@ -199,8 +203,9 @@ paths:
       tags: [Destinations]
       summary: Lister les destinations
       description: |
-        Prévue. Étudiant et admin. Les filtres se combinent (ET logique).
-        Résultats triés par nom.
+        Disponible (pagination seulement). Étudiant et admin. Résultats
+        triés par nom. Les filtres `country`, `englishScore` et `gpa` sont
+        prévus (#36) : ils se combineront (ET logique).
       operationId: listDestinations
       parameters:
         - name: country
@@ -397,11 +402,135 @@ paths:
                 error: Not Found
                 message: Aucun résultat n'est encore disponible.
 
+  /api/generation:
+    get:
+      tags: [Génération]
+      summary: Lire les seeds de génération
+      description: |
+        Admin uniquement. Renvoie la seed globale et, pour chaque champ généré
+        (chaque attribut, puis les vœux), la seed propre et la seed réellement
+        utilisée.
+      operationId: getGeneration
+      responses:
+        "200":
+          description: Les seeds.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Generation"
+              example:
+                seed: 42
+                fields:
+                  - key: gpa
+                    name: Moyenne générale (GPA)
+                    type: number
+                    generation: { min: 0, max: 4 }
+                    seed: null
+                    effectiveSeed: 42
+                  - key: wishes
+                    name: Vœux
+                    type: null
+                    generation: null
+                    seed: null
+                    effectiveSeed: 42
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/generation/regenerate:
+    post:
+      tags: [Génération]
+      summary: Régénérer les données avec de nouvelles seeds
+      description: |
+        Admin uniquement. Régénère les valeurs des étudiants existants dans
+        une seule transaction, et enregistre les seeds utilisées. Les comptes,
+        sessions et identifiants des étudiants ne changent pas.
+
+        - `targets: all` régénère tout ; `seed` (optionnelle) devient la seed
+          globale. Le résultat égale celui d'un seed neuf avec cette seed.
+        - `targets: [champ, ...]` régénère seulement ces champs. `seed` n'est
+          pas accepté ; `seeds` donne une seed propre par champ, `null` la
+          retire.
+        - Les vœux se régénèrent avec la clé `wishes`.
+      operationId: regenerateData
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegenerateRequest"
+            examples:
+              tout:
+                summary: Tout régénérer avec la seed 7
+                value: { seed: 7, targets: all }
+              champ:
+                summary: Régénérer le GPA avec sa propre seed
+                value: { seeds: { gpa: 5 }, targets: [gpa] }
+      responses:
+        "200":
+          description: Les champs régénérés et les seeds après régénération.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegenerationResult"
+              example:
+                regenerated: [gpa]
+                studentCount: 1000
+                generation:
+                  seed: 42
+                  fields: []
+        "400":
+          description: Requête invalide ; `errors` indique le champ en cause.
+          content:
+            application/json:
+              example:
+                statusCode: 400
+                error: Bad Request
+                message: Les données envoyées ne sont pas valides.
+                errors:
+                  - field: seed
+                    message: La seed globale s'applique à toutes les données, choisissez de tout régénérer.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          description: Les données ne peuvent pas être générées (par exemple un attribut mal défini).
+  /api/students:
+    get:
+      tags: [Étudiants]
+      summary: Lister les étudiants
+      description: |
+        Disponible. Admin uniquement. Tous les étudiants, triés par
+        identifiant, sans pagination (1 000 étudiants, environ 150 Ko) :
+        l'interface pagine côté client.
+      operationId: listStudents
+      responses:
+        "200":
+          description: Tous les étudiants.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudentSummary"
+              example:
+                - id: 1
+                  email: etudiant1@inter-mobility.example
+                  attributes:
+                    gpa: 3.2
+                    english_score: 810
+                  wishes: [22, 4, 33, 7, 21]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
   /api/attributes:
     get:
       tags: [Attributs]
       summary: Lister les attributs
-      description: Prévue. Admin uniquement.
+      description: Disponible. Admin uniquement. Triés par clé, sans seed.
       operationId: listAttributes
       responses:
         "200":
@@ -429,7 +558,7 @@ paths:
       tags: [Attributs]
       summary: Ajouter un attribut et le générer
       description: |
-        Prévue. Admin uniquement. Définit l'attribut **et** génère sa valeur
+        Disponible. Admin uniquement. Définit l'attribut **et** génère sa valeur
         pour chaque étudiant, dans une seule transaction (étapes 1 et 2 de
         « Ajouter un critère », `docs/rules-engine.md`). La seed de l'attribut
         est dérivée de la seed globale et de sa clé : les valeurs existantes ne
@@ -487,11 +616,55 @@ paths:
                   - field: key
                     message: Cette clé est déjà utilisée. Choisissez une autre clé.
 
+    patch:
+      tags: [Attributs]
+      summary: Renommer un attribut
+      description: |
+        Disponible. Admin uniquement. Seul le nom change : la clé, le type et
+        les paramètres de génération restent fixes, donc les valeurs des
+        étudiants aussi.
+      operationId: renameAttribute
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+          example: absences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+            example:
+              name: Absences non justifiées
+      responses:
+        "200":
+          description: Attribut renommé.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attribute"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /api/configurations:
     get:
       tags: [Configurations]
       summary: Lister les configurations
-      description: Prévue. Admin uniquement.
+      description: Disponible. Admin uniquement.
       operationId: listConfigurations
       responses:
         "200":
@@ -510,9 +683,10 @@ paths:
       tags: [Configurations]
       summary: Créer une configuration
       description: |
-        Prévue. Admin uniquement. La configuration est validée côté serveur :
-        chaque critère est complet et référence un attribut existant, et
-        `tieBreakOrder` contient exactement les attributs des critères.
+        Disponible. Admin uniquement. La configuration est validée côté
+        serveur : chaque critère est complet et référence un attribut
+        existant, et `tieBreakOrder` contient exactement les attributs des
+        critères. Seul `gale-shapley` est accepté tant que #57 n'est pas fait.
       operationId: createConfiguration
       requestBody:
         required: true
@@ -541,7 +715,7 @@ paths:
     get:
       tags: [Configurations]
       summary: Détail d'une configuration
-      description: Prévue. Admin uniquement.
+      description: Disponible. Admin uniquement.
       operationId: getConfiguration
       parameters:
         - $ref: "#/components/parameters/ConfigurationId"
@@ -552,6 +726,40 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Configuration"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Configurations]
+      summary: Remplacer une configuration
+      description: |
+        Disponible. Admin uniquement. Remplace le nom, l'algorithme, les
+        critères et l'ordre de départage, avec les mêmes vérifications que
+        la création. Sert aussi à ajouter ou retirer un critère.
+      operationId: replaceConfiguration
+      parameters:
+        - $ref: "#/components/parameters/ConfigurationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewConfiguration"
+            examples:
+              configuration:
+                $ref: "#/components/examples/NewConfiguration"
+      responses:
+        "200":
+          description: Configuration remplacée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Configuration"
+        "400":
+          $ref: "#/components/responses/ConfigurationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -672,6 +880,64 @@ paths:
                 message: L'attribut « motivation » est déjà un critère de cette configuration.
 
   /api/configurations/{configurationId}/criteria/{attributeKey}:
+    patch:
+      tags: [Configurations]
+      summary: Modifier un critère
+      description: |
+        Disponible. Admin uniquement. Seuls les champs envoyés changent ;
+        `threshold: null` retire le seuil. L'ordre de départage ne change pas.
+      operationId: updateCriterion
+      parameters:
+        - $ref: "#/components/parameters/ConfigurationId"
+        - name: attributeKey
+          in: path
+          required: true
+          schema:
+            type: string
+          example: english_score
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                weight:
+                  type: number
+                divisor:
+                  type: number
+                  exclusiveMinimum: 0
+                threshold:
+                  oneOf:
+                    - $ref: "#/components/schemas/Threshold"
+                    - type: "null"
+            example:
+              weight: 0.4
+              threshold: { type: minimum, value: 500 }
+      responses:
+        "200":
+          description: Critère modifié ; renvoie la configuration complète.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Configuration"
+        "400":
+          $ref: "#/components/responses/ConfigurationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Configuration inexistante, ou attribut qui n'est pas un critère de cette configuration.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                statusCode: 404
+                error: Not Found
+                message: L'attribut « motivation » n'est pas un critère de la configuration 1.
     delete:
       tags: [Configurations]
       summary: Retirer un critère
@@ -694,6 +960,60 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+
+  /api/simulations:
+    post:
+      tags: [Exécutions]
+      summary: Lancer une simulation
+      description: |
+        Disponible. Admin uniquement. Lance une affectation avec une
+        configuration et renvoie ses statistiques et le résultat de chaque
+        étudiant. Rien n'est sauvegardé : les exécutions immuables et
+        rejouables arrivent avec #53.
+
+        Le calcul est synchrone : il se fait en mémoire, en quelques
+        secondes au plus pour 1 000 étudiants.
+      operationId: simulate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [configurationId]
+              properties:
+                configurationId:
+                  type: integer
+                  minimum: 1
+            example:
+              configurationId: 1
+      responses:
+        "200":
+          description: Simulation terminée.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Simulation"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: |
+            Calcul refusé : configuration invalide, algorithme inconnu ou
+            étudiant sans valeur pour un critère.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                statusCode: 422
+                error: Unprocessable Entity
+                message: "Étudiant 1 : valeur manquante pour « motivation ». Générez cet attribut avant de lancer le calcul."
 
   /api/executions:
     get:
@@ -1236,6 +1556,223 @@ components:
         durationMs:
           type: integer
           description: Temps de calcul, en millisecondes.
+
+    StudentOutcome:
+      type: object
+      required: [studentId, eliminated, score, destinationId, wishRank, steps]
+      properties:
+        studentId:
+          type: integer
+        eliminated:
+          type: boolean
+          description: Écarté par un seuil avant l'affectation.
+        score:
+          type: [number, "null"]
+          description: "`null` si l'étudiant est écarté."
+        destinationId:
+          type: [integer, "null"]
+          description: Destination obtenue ; `null` sans affectation.
+        wishRank:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 5
+          description: Rang du vœu obtenu (1 = vœu préféré) ; `null` sans affectation.
+        steps:
+          type: array
+          description: Parcours de l'étudiant, tour par tour ; vide s'il est écarté par un seuil.
+          items:
+            $ref: "#/components/schemas/StudentStep"
+
+    StudentStep:
+      type: object
+      required: [round, destinationId, wishRank, event]
+      properties:
+        round:
+          type: integer
+          minimum: 1
+        destinationId:
+          type: integer
+        wishRank:
+          type: [integer, "null"]
+          description: Rang du vœu proposé ; `null` pour une éviction.
+        event:
+          type: string
+          enum: [held, refused, displaced]
+          description: "`held` : retenu provisoirement ; `refused` : refusé ; `displaced` : évincé par des étudiants mieux classés."
+
+    RoundSummary:
+      type: object
+      required: [round, proposals, held, refused, displaced, freeAfter]
+      properties:
+        round:
+          type: integer
+          minimum: 1
+        proposals:
+          type: integer
+        held:
+          type: integer
+        refused:
+          type: integer
+        displaced:
+          type: integer
+        freeAfter:
+          type: integer
+          description: Étudiants sans place à qui il reste un vœu, après ce tour.
+
+    Generation:
+      type: object
+      description: Seed globale et seeds des champs générés.
+      required: [seed, fields]
+      properties:
+        seed:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/GenerationField"
+    RegenerateRequest:
+      type: object
+      required: [targets]
+      properties:
+        seed:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          description: "Nouvelle seed globale. Seulement avec `targets: all`."
+        seeds:
+          type: object
+          description: Seed propre par champ ; `null` la retire. Chaque clé doit être dans `targets`.
+          additionalProperties:
+            type: integer
+            minimum: 0
+            maximum: 2147483647
+            nullable: true
+        targets:
+          description: "`all`, ou la liste des clés d'attributs et de `wishes`, sans doublon."
+          oneOf:
+            - type: string
+              enum: [all]
+            - type: array
+              minItems: 1
+              uniqueItems: true
+              items:
+                type: string
+    RegenerationResult:
+      type: object
+      required: [regenerated, studentCount, generation]
+      properties:
+        regenerated:
+          type: array
+          items:
+            type: string
+        studentCount:
+          type: integer
+        generation:
+          $ref: "#/components/schemas/Generation"
+    GenerationField:
+      type: object
+      description: Un champ généré. `wishes` n'est pas un attribut ; son type et ses paramètres sont null.
+      required: [key, name, type, generation, seed, effectiveSeed]
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          enum: [number, integer, boolean]
+          nullable: true
+        generation:
+          type: object
+          additionalProperties:
+            type: number
+          nullable: true
+        seed:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Seed propre du champ ; null = seed globale.
+        effectiveSeed:
+          type: integer
+          minimum: 0
+          description: Seed réellement utilisée pour générer le champ.
+    StudentSummary:
+      type: object
+      description: Un étudiant vu par l'administration. Le mot de passe n'est jamais renvoyé.
+      required: [id, email, attributes, wishes]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        attributes:
+          type: object
+          description: Valeurs des attributs, par clé d'attribut.
+          additionalProperties:
+            oneOf:
+              - type: number
+              - type: boolean
+        wishes:
+          type: array
+          description: Identifiants des destinations demandées, vœu 1 en premier.
+          maxItems: 5
+          items:
+            type: integer
+
+    Simulation:
+      type: object
+      required: [configurationId, configurationName, algorithm, statistics, rounds, results]
+      properties:
+        configurationId:
+          type: integer
+        configurationName:
+          type: string
+        algorithm:
+          $ref: "#/components/schemas/Algorithm"
+        statistics:
+          type: object
+          required: [studentCount, assignedCount, eliminatedCount, unassignedCount, wishRankCounts, blockingPairs]
+          properties:
+            studentCount:
+              type: integer
+            assignedCount:
+              type: integer
+            eliminatedCount:
+              type: integer
+              description: Étudiants écartés par un seuil.
+            unassignedCount:
+              type: integer
+              description: Étudiants retenus par les seuils mais sans place.
+            wishRankCounts:
+              type: array
+              description: Nombre d'étudiants ayant obtenu leur vœu 1, 2… 5.
+              minItems: 5
+              maxItems: 5
+              items:
+                type: integer
+            blockingPairs:
+              type: integer
+              description: Nombre de paires bloquantes ; 0 si l'affectation est stable.
+          example:
+            studentCount: 1000
+            assignedCount: 206
+            eliminatedCount: 794
+            unassignedCount: 0
+            wishRankCounts: [206, 0, 0, 0, 0]
+            blockingPairs: 0
+        rounds:
+          type: array
+          description: Déroulé de l'algorithme, un résumé par tour.
+          items:
+            $ref: "#/components/schemas/RoundSummary"
+        results:
+          type: array
+          description: Une ligne par étudiant, par identifiant croissant.
+          items:
+            $ref: "#/components/schemas/StudentOutcome"
 
     ExecutionSummary:
       type: object

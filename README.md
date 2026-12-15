@@ -22,8 +22,8 @@ Plateforme web de **mobilité internationale** pour une école fictive : les ét
 
 ## Version en ligne
 
-- [Application](http://inter-mobility.vercel.app)
-- [API](http://inter-mobility-api.vercel.app/api/health)
+- [Application](https://inter-mobility-front.vercel.app/)
+- [API](https://inter-mobility-api.vercel.app/api/health)
 
 Frontend et API hébergés sur Vercel, base PostgreSQL sur Neon. Chaque merge sur `main` met la version en ligne à jour automatiquement (voir [Exploitation](docs/operations.md#déploiement-continu-cd)).
 
@@ -62,6 +62,12 @@ peuvent être remplacés via les variables d'environnement `POSTGRES_USER`,
 cd backend
 npm test            # tests unitaires
 npm run test:e2e    # tests de bout en bout
+npm run lint        # linter
+```
+
+```bash
+cd frontend
+npm test            # tests unitaires (Vitest, Testing Library)
 npm run lint        # linter
 ```
 

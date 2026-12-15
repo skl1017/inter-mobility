@@ -17,6 +17,7 @@ import {
   galeShapleyStudents,
   type MatchingInput,
   type Place,
+  type Round,
 } from './algorithms/gale-shapley.js';
 
 export type AssignmentStudent = {
@@ -31,6 +32,8 @@ export type AssignmentResult = {
   // What the algorithm received: kept to check stability and explain results.
   input: MatchingInput;
   assignment: Assignment;
+  // What happened at each round of the algorithm: explains each result.
+  rounds: Round[];
 };
 
 export function computeAssignment(data: {
@@ -59,10 +62,10 @@ export function computeAssignment(data: {
     destinations,
     ranking: retained.map((evaluation) => evaluation.studentId),
   };
-  const assignment = galeShapleyStudents(input);
+  const { assignment, rounds } = galeShapleyStudents(input);
   for (const { id } of students) {
     if (!retainedIds.has(id)) assignment.set(id, null);
   }
 
-  return { evaluations, input, assignment };
+  return { evaluations, input, assignment, rounds };
 }

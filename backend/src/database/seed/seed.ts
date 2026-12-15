@@ -4,6 +4,7 @@ import { Destination } from '../../destinations/destination.entity.js';
 import { Attribute } from '../../rules/attribute.entity.js';
 import { Configuration } from '../../rules/configuration.entity.js';
 import { Criterion } from '../../rules/criterion.entity.js';
+import { GenerationSettings } from '../../students/generation-settings.entity.js';
 import {
   INITIAL_ATTRIBUTES,
   generateStudents,
@@ -64,7 +65,7 @@ export type SeedSummary = {
 };
 
 // Replaces destinations, students, wishes and accounts with the reference
-// data, in a single transaction. Attributes are kept: the initial ones are
+// data, in a single transaction. The seed is stored in generation_settings. Attributes are kept: the initial ones are
 // added if missing, and every attribute (admin-added ones too) gets generated
 // values. Every student gets an account, plus one admin account.
 // Configurations are kept too: the default one is added if missing.
@@ -87,6 +88,19 @@ export async function seedDatabase(
     await manager.query(
       'TRUNCATE wishes, students, destinations, sessions, users RESTART IDENTITY',
     );
+
+    // The data is generated from this seed alone: the stored seeds describe
+    // it, so the own seeds of the fields are cleared (see docs/adr/0010).
+    await manager.upsert(
+      GenerationSettings,
+      { id: 1, seed, wishesSeed: null },
+      ['id'],
+    );
+    await manager
+      .createQueryBuilder()
+      .update(Attribute)
+      .set({ seed: null })
+      .execute();
 
     // Only the entity's columns are inserted; coordinatesSourceUrl stays in
     // the JSON file as documentation of the source.

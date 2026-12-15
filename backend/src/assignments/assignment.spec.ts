@@ -73,6 +73,19 @@ describe('Assignment chain', () => {
     expect(result.assignment.size).toBe(1000);
   });
 
+  it('records the rounds: every retained student proposes in round 1', () => {
+    const { rounds, input } = run();
+    expect(rounds[0].round).toBe(1);
+    const proposers = rounds[0].proposals
+      .map((p) => p.studentId)
+      .sort((a, b) => a - b);
+    expect(proposers).toEqual(
+      input.students.map((s) => s.id).sort((a, b) => a - b),
+    );
+    expect(rounds[0].proposals.every((p) => p.wishRank === 1)).toBe(true);
+    expect(rounds.at(-1)!.freeAfter).toBe(0);
+  });
+
   it('gives no destination to students eliminated by a threshold', () => {
     const eliminated = result.evaluations.filter((e) => e.eliminated);
 

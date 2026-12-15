@@ -57,6 +57,8 @@ Génère **1 000 étudiants fictifs** de façon **reproductible** : avec la mêm
 
 La seed par attribut garantit qu'**ajouter un attribut ne modifie aucune valeur existante**.
 
+Chaque champ peut avoir sa **seed propre** ; à défaut, il utilise la seed globale enregistrée en base (`GET /api/generation`). La seed globale ne peut changer qu'en régénérant toutes les données, et une seed propre ne change qu'avec le champ qu'elle produit (ADR 0010).
+
 Attributs initiaux :
 
 | Clé | Nom | Type | Génération |
@@ -69,6 +71,16 @@ Attributs initiaux :
 Les valeurs sont tirées **uniformément** dans leur intervalle (nombres arrondis à 2 décimales), et les vœux uniformément parmi les destinations. Le code est dans `backend/src/students/generator.ts` ; la commande `npm run seed` l'utilise pour remplir la base (voir [Exploitation](operations.md#remplissage-de-la-base-seed)).
 
 Chaque étudiant reçoit un compte (rôle `student`) : `etudiantN@inter-mobility.example`, où N est son identifiant. Il n'y a pas d'inscription publique (voir [Exploitation](operations.md#remplissage-de-la-base-seed)).
+
+## Changer les seeds en direct
+
+L'administration peut changer les seeds depuis l'application (`POST /api/generation/regenerate`, ADR 0010) sans relancer le seed :
+
+- **Tout régénérer** avec une nouvelle seed globale (`targets: 'all'`) : les 1 000 étudiants reçoivent les valeurs de cette seed, exactement comme un seed neuf avec elle. Les comptes, sessions et identifiants ne changent pas.
+- **Régénérer un champ** (`targets: ['gpa']`) : seul ce champ change. Sa seed propre (`seeds.gpa`) remplace la seed globale ; `null` la retire. Les autres champs et les vœux ne bougent pas.
+- **Les vœux** se régénèrent comme un champ, avec la clé `wishes`.
+
+La seed globale ne peut changer qu'avec une régénération complète : une seed enregistrée décrit toujours les données qu'elle a produites. Les données sont calculées en mémoire puis écrites dans une seule transaction, avec un verrou sur les seeds.
 
 ## À préciser
 

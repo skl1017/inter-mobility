@@ -22,8 +22,8 @@ Plateforme web de **mobilité internationale** pour une école fictive : les ét
 
 ## Version en ligne
 
-- [Application](http://inter-mobility.vercel.app)
-- [API](http://inter-mobility-api.vercel.app/api/health)
+- [Application](https://inter-mobility-front.vercel.app/)
+- [API](https://inter-mobility-api.vercel.app/api/health)
 
 Frontend et API hébergés sur Vercel, base PostgreSQL sur Neon. Chaque merge sur `main` met la version en ligne à jour automatiquement (voir [Exploitation](docs/operations.md#déploiement-continu-cd)).
 

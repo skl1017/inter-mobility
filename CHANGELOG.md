@@ -6,6 +6,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+Version du Suivi 3 : espace d'administration (connexion, étudiants, simulation, données générées) et routes d'API associées.
+
 ### Added
 
 - Page « Critères » de l'espace administration : modifier les critères d'une configuration (poids, diviseur, seuil, ajout et retrait, ordre de départage), sans toucher au code.
@@ -25,6 +29,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Route d'administration `GET /api/students` qui liste les étudiants, leurs attributs et leurs vœux ordonnés.
 - Route `GET /api/destinations` qui liste le catalogue, trié par nom et paginé.
 - Routes d'administration pour lister, créer, remplacer une configuration et modifier un critère (poids, diviseur, seuil).
+
+### Fixed
+
+- Déploiement de l'API sur Vercel : le framework `nestjs` est déclaré dans `backend/vercel.json`. L'API était publiée comme un site statique et répondait 404.
 
 ## [0.2.0] - 2026-12-11
 

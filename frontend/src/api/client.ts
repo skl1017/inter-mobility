@@ -306,3 +306,26 @@ export function saveConfiguration(id: number, body: ConfigurationBody): Promise<
     body: JSON.stringify(body),
   })
 }
+
+export type NewAttribute = {
+  key: string
+  name: string
+  type: AttributeDefinition['type']
+  generation: Record<string, number>
+}
+
+// Defines the attribute and generates its value for every student.
+export function createAttribute(body: NewAttribute): Promise<AttributeDefinition> {
+  return apiFetch<AttributeDefinition>('/attributes', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+// Only the name changes: key, type and generation stay as they are.
+export function renameAttribute(key: string, name: string): Promise<AttributeDefinition> {
+  return apiFetch<AttributeDefinition>(`/attributes/${encodeURIComponent(key)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ name }),
+  })
+}

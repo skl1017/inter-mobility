@@ -30,6 +30,8 @@ dans [`openapi.yaml`](openapi.yaml)) :
 | Route | Rôle |
 | --- | --- |
 | `GET /api/attributes` | Lister les attributs (pour choisir un critère) |
+| `POST /api/attributes` | Créer un attribut et générer sa valeur pour chaque étudiant |
+| `PATCH /api/attributes/{clé}` | Renommer un attribut (clé, type et génération restent fixes) |
 | `GET /api/configurations` | Lister les configurations |
 | `POST /api/configurations` | Créer une configuration |
 | `GET /api/configurations/{id}` | Lire une configuration |

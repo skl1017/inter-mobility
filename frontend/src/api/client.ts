@@ -259,3 +259,50 @@ export function regenerate(request: RegenerateRequest): Promise<RegenerationResu
     body: JSON.stringify(request),
   })
 }
+
+export type ThresholdType = 'minimum' | 'maximum'
+
+// Eliminating threshold, on the raw value of the attribute.
+export type Threshold = { type: ThresholdType; value: number }
+
+export type CriterionSettings = {
+  attribute: string
+  weight: number
+  divisor: number
+  threshold?: Threshold
+}
+
+export type Configuration = {
+  id: number
+  name: string
+  algorithm: string
+  criteria: CriterionSettings[]
+  // Attribute keys, most important first: the tie-break order.
+  tieBreakOrder: string[]
+}
+
+// What the admin sends: the whole configuration, without its id.
+export type ConfigurationBody = Omit<Configuration, 'id'>
+
+export type AttributeDefinition = {
+  key: string
+  name: string
+  type: 'number' | 'integer' | 'boolean'
+  generation: Record<string, number>
+}
+
+export function getConfigurations(): Promise<Configuration[]> {
+  return apiFetch<Configuration[]>('/configurations')
+}
+
+export function getAttributes(): Promise<AttributeDefinition[]> {
+  return apiFetch<AttributeDefinition[]>('/attributes')
+}
+
+// Replaces the configuration: its criteria and tie-break order included.
+export function saveConfiguration(id: number, body: ConfigurationBody): Promise<Configuration> {
+  return apiFetch<Configuration>(`/configurations/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+}

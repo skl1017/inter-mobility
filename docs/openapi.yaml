@@ -530,7 +530,7 @@ paths:
     get:
       tags: [Attributs]
       summary: Lister les attributs
-      description: Prévue. Admin uniquement.
+      description: Disponible. Admin uniquement. Triés par clé, sans seed.
       operationId: listAttributes
       responses:
         "200":

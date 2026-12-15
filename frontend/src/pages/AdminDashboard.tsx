@@ -11,6 +11,8 @@ function AdminDashboard() {
       <p>
         <Link to="/admin/students">Voir les étudiants et leurs vœux</Link>
         {' · '}
+        <Link to="/admin/criteria">Modifier les critères</Link>
+        {' · '}
         <Link to="/admin/simulation">Lancer une affectation</Link>
         {' · '}
         <Link to="/admin/generation">Changer les seeds des données</Link>

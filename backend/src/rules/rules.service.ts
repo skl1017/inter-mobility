@@ -17,9 +17,27 @@ export type NewCriterion = Pick<
   | 'tieBreakRank'
 >;
 
+// The attribute as the admin sees it: its seed is shown by /generation.
+export type AttributeView = Pick<
+  Attribute,
+  'key' | 'name' | 'type' | 'generation'
+>;
+
 @Injectable()
 export class RulesService {
   constructor(private readonly dataSource: DataSource) {}
+
+  async listAttributes(): Promise<AttributeView[]> {
+    const attributes = await this.dataSource
+      .getRepository(Attribute)
+      .find({ order: { key: 'ASC' } });
+    return attributes.map(({ key, name, type, generation }) => ({
+      key,
+      name,
+      type,
+      generation,
+    }));
+  }
 
   // Defines an attribute and generates its value for every student, in one
   // transaction: no student is ever left without a value.

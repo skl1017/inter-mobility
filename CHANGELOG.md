@@ -8,6 +8,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Added
 
+- Page « Critères » de l'espace administration : modifier les critères d'une configuration (poids, diviseur, seuil, ajout et retrait, ordre de départage), sans toucher au code.
+- Route d'administration `GET /api/attributes` : liste les attributs, pour choisir un critère.
 - Page « Données générées » de l'espace administration : changer la seed globale et la seed de chaque champ, et régénérer les données sans relancer le seed (ADR 0010).
 - Route d'administration `POST /api/generation/regenerate` : régénère toutes les données ou certains champs avec de nouvelles seeds, sans détruire comptes ni sessions (ADR 0010).
 - Route d'administration `GET /api/generation` : seed globale et seed utilisée par chaque champ généré. Les seeds sont enregistrées en base (ADR 0010).

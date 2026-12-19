@@ -12,6 +12,7 @@ import AdminStudentsPage from './pages/AdminStudentsPage'
 import LoginPage from './pages/LoginPage'
 import StudentDashboard from './pages/StudentDashboard'
 import StudentSection from './pages/StudentSection'
+import StudentWishesPage from './pages/StudentWishesPage'
 import './App.css'
 
 const studentSpace: SpaceProps = {
@@ -89,16 +90,7 @@ function App() {
                   />
                 }
               />
-              <Route
-                path="wishes"
-                element={
-                  <StudentSection
-                    title="Mes vœux"
-                    description="Vous pourrez bientôt consulter et classer vos cinq vœux."
-                    step="02"
-                  />
-                }
-              />
+              <Route path="wishes" element={<StudentWishesPage />} />
               <Route
                 path="results"
                 element={

@@ -6,6 +6,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Added
+
+- Second algorithme d'affectation, `min-cost` : affectation à coût minimal, qui place le plus d'étudiants possible avec la somme des rangs de vœux la plus basse. Une configuration choisit son algorithme ; la page « Simulation » indique qu'il n'y a pas de déroulé par tours.
+
 ## [0.3.0] - 2026-12-14
 
 Version du Suivi 3 : espace d'administration (connexion, étudiants, simulation, données générées) et routes d'API associées.

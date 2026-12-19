@@ -6,6 +6,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Added
+
+- Routes étudiant `GET /api/me/wishes` et `PUT /api/me/wishes` : lire et enregistrer ses 5 vœux ordonnés (au plus 5, sans doublon, destinations du catalogue), avec un message d'erreur par position. Un étudiant ne lit et ne modifie que ses propres vœux.
+
 ## [0.3.0] - 2026-12-14
 
 Version du Suivi 3 : espace d'administration (connexion, étudiants, simulation, données générées) et routes d'API associées.

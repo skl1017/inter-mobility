@@ -349,3 +349,43 @@ export function saveMyWishes(destinationIds: number[]): Promise<Wish[]> {
     body: JSON.stringify({ destinationIds }),
   })
 }
+
+// Filters of the catalogue; absent ones are not sent. They combine.
+export type DestinationFilters = {
+  // Part of the name or of the city.
+  q?: string
+  country?: string
+  // Keeps the destinations this English score gets into.
+  englishScore?: number
+  // Keeps the destinations this GPA gets into.
+  gpa?: number
+  // Keeps the destinations with at least this many seats.
+  minSeats?: number
+}
+
+// One page of the catalogue with the filters, sorted by name. Parameters are
+// always sent in the same order.
+export function listDestinations(
+  filters: DestinationFilters,
+  page: number,
+  limit = 20,
+): Promise<DestinationPage> {
+  const params = new URLSearchParams()
+  for (const key of ['q', 'country', 'englishScore', 'gpa', 'minSeats'] as const) {
+    const value = filters[key]
+    if (value !== undefined) params.set(key, String(value))
+  }
+  params.set('page', String(page))
+  params.set('limit', String(limit))
+  return apiFetch<DestinationPage>(`/destinations?${params.toString()}`)
+}
+
+// One destination; the API answers 404 when the id is unknown.
+export function getDestination(id: number): Promise<Destination> {
+  return apiFetch<Destination>(`/destinations/${id}`)
+}
+
+// Countries of the catalogue, in alphabetical order: choices of the filter.
+export function getDestinationCountries(): Promise<string[]> {
+  return apiFetch<string[]>('/destinations/countries')
+}

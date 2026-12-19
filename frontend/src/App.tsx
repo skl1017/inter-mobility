@@ -11,6 +11,8 @@ import AdminSimulationPage from './pages/AdminSimulationPage'
 import AdminStudentsPage from './pages/AdminStudentsPage'
 import LoginPage from './pages/LoginPage'
 import StudentDashboard from './pages/StudentDashboard'
+import StudentDestinationPage from './pages/StudentDestinationPage'
+import StudentDestinationsPage from './pages/StudentDestinationsPage'
 import StudentSection from './pages/StudentSection'
 import StudentWishesPage from './pages/StudentWishesPage'
 import './App.css'
@@ -80,16 +82,8 @@ function App() {
           <Route element={<RequireRole role="student" />}>
             <Route path="/student" element={<AppLayout {...studentSpace} />}>
               <Route index element={<StudentDashboard />} />
-              <Route
-                path="destinations"
-                element={
-                  <StudentSection
-                    title="Destinations"
-                    description="Le catalogue des destinations sera bientôt disponible ici."
-                    step="01"
-                  />
-                }
-              />
+              <Route path="destinations" element={<StudentDestinationsPage />} />
+              <Route path="destinations/:destinationId" element={<StudentDestinationPage />} />
               <Route path="wishes" element={<StudentWishesPage />} />
               <Route
                 path="results"

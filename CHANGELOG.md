@@ -6,6 +6,12 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Added
+
+- Filtres du catalogue sur `GET /api/destinations` : pays (`country`), recherche dans le nom ou la ville (`q`), score d'anglais (`englishScore`), GPA (`gpa`) et nombre de places minimum (`minSeats`). Ils se combinent et `total` compte les résultats filtrés.
+- Route `GET /api/destinations/{id}` : détail d'une destination, 404 si elle n'existe pas.
+- Route `GET /api/destinations/countries` : les pays du catalogue, pour le filtre.
+
 ## [0.3.0] - 2026-12-14
 
 Version du Suivi 3 : espace d'administration (connexion, étudiants, simulation, données générées) et routes d'API associées.

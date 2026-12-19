@@ -6,6 +6,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Added
+
+- Page « Mes vœux » de l'espace étudiant : voir ses vœux, en ajouter, en retirer et les réordonner avec des boutons « Monter » et « Descendre » utilisables au clavier, puis les enregistrer. Chaque changement est annoncé aux lecteurs d'écran, et une erreur du serveur s'affiche sous le vœu concerné.
+
 ## [0.3.0] - 2026-12-14
 
 Version du Suivi 3 : espace d'administration (connexion, étudiants, simulation, données générées) et routes d'API associées.

@@ -191,6 +191,17 @@ describe('AdminSimulationPage', () => {
     expect(within(rounds).getByRole('row', { name: 'Tour 2 1 1 0 0 0' })).toBeInTheDocument()
   })
 
+  it('explains that an algorithm without rounds has no path to show', async () => {
+    mockFetch(routes({ body: { ...simulation, algorithm: 'min-cost', rounds: [] } }))
+    render(<AdminSimulationPage />)
+    await runAssignment()
+    await screen.findByRole('heading', { name: 'Résultat' })
+
+    expect(screen.getByText(/calcule l’affectation d’un seul bloc/)).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Déroulé tour par tour' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Parcours' })).not.toBeInTheDocument()
+  })
+
   it('shows the path of a student only on demand', async () => {
     mockFetch(routes())
     render(<AdminSimulationPage />)

@@ -686,7 +686,7 @@ paths:
         Disponible. Admin uniquement. La configuration est validée côté
         serveur : chaque critère est complet et référence un attribut
         existant, et `tieBreakOrder` contient exactement les attributs des
-        critères. Seul `gale-shapley` est accepté tant que #57 n'est pas fait.
+        critères. L'algorithme est `gale-shapley` ou `min-cost`.
       operationId: createConfiguration
       requestBody:
         required: true
@@ -811,8 +811,8 @@ paths:
                 algorithm:
                   $ref: "#/components/schemas/Algorithm"
             example:
-              name: Configuration 2027 (glouton)
-              algorithm: greedy-score
+              name: Configuration 2027 (coût minimal)
+              algorithm: min-cost
       responses:
         "201":
           description: Copie créée.
@@ -1463,10 +1463,11 @@ components:
 
     Algorithm:
       type: string
-      enum: [gale-shapley, greedy-score]
+      enum: [gale-shapley, min-cost]
       description: |
         `gale-shapley` : mariages stables, proposé par les étudiants.
-        `greedy-score` : glouton par score (#57, prévu).
+        `min-cost` : affectation à coût minimal (somme des rangs de vœux
+        obtenus la plus basse), sans tours.
 
     Threshold:
       type: object
@@ -1765,7 +1766,9 @@ components:
             blockingPairs: 0
         rounds:
           type: array
-          description: Déroulé de l'algorithme, un résumé par tour.
+          description: |
+            Déroulé de l'algorithme, un résumé par tour. Vide pour
+            `min-cost`, qui calcule l'affectation d'un seul bloc.
           items:
             $ref: "#/components/schemas/RoundSummary"
         results:

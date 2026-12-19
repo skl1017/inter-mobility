@@ -43,7 +43,10 @@ export type Round = {
 
 export type MatchingResult = { assignment: Assignment; rounds: Round[] };
 
-function checkRanking(input: MatchingInput, rank: Map<number, number>): void {
+export function checkRanking(
+  input: MatchingInput,
+  rank: Map<number, number>,
+): void {
   for (const student of input.students) {
     if (!rank.has(student.id)) {
       throw new Error(`Étudiant ${student.id} absent du classement.`);

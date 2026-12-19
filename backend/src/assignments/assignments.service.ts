@@ -8,7 +8,11 @@ import { Destination } from '../destinations/destination.entity.js';
 import { Attribute } from '../rules/attribute.entity.js';
 import { Configuration } from '../rules/configuration.entity.js';
 import { Student } from '../students/student.entity.js';
-import { type AssignmentResult, computeAssignment } from './assignment.js';
+import {
+  ALGORITHMS,
+  type AssignmentResult,
+  computeAssignment,
+} from './assignment.js';
 import { summarize } from './summary.js';
 
 @Injectable()
@@ -46,9 +50,9 @@ export class AssignmentsService {
     if (!configuration) {
       throw new NotFoundException(`La configuration ${id} n'existe pas.`);
     }
-    if (configuration.algorithm !== 'gale-shapley') {
+    if (!Object.hasOwn(ALGORITHMS, configuration.algorithm)) {
       throw new UnprocessableEntityException(
-        `Algorithme « ${configuration.algorithm} » inconnu. Choisissez « gale-shapley ».`,
+        `Algorithme « ${configuration.algorithm} » inconnu. Choisissez parmi : ${Object.keys(ALGORITHMS).join(', ')}.`,
       );
     }
     return configuration;
@@ -67,6 +71,7 @@ export class AssignmentsService {
       .find({ order: { id: 'ASC' } });
 
     return computeAssignment({
+      algorithm: configuration.algorithm,
       criteria: configuration.criteria,
       attributes,
       students: students.map(({ id, attributes, wishes }) => ({

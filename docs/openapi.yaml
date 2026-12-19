@@ -203,9 +203,9 @@ paths:
       tags: [Destinations]
       summary: Lister les destinations
       description: |
-        Disponible (pagination seulement). Étudiant et admin. Résultats
-        triés par nom. Les filtres `country`, `englishScore` et `gpa` sont
-        prévus (#36) : ils se combineront (ET logique).
+        Disponible. Étudiant et admin. Résultats triés par nom. Les filtres
+        sont facultatifs et se combinent (ET logique) ; `total` compte les
+        destinations qui correspondent, sur toutes les pages.
       operationId: listDestinations
       parameters:
         - name: country
@@ -214,6 +214,13 @@ paths:
           schema:
             type: string
           example: Japon
+        - name: q
+          in: query
+          description: Texte cherché dans le nom ou la ville, sans tenir compte de la casse.
+          schema:
+            type: string
+            maxLength: 100
+          example: tokyo
         - name: englishScore
           in: query
           description: Ne garde que les destinations dont le score d'anglais minimum est inférieur ou égal à cette valeur.
@@ -230,6 +237,13 @@ paths:
             minimum: 0
             maximum: 4
           example: 3.2
+        - name: minSeats
+          in: query
+          description: Ne garde que les destinations qui ont au moins ce nombre de places.
+          schema:
+            type: integer
+            minimum: 1
+          example: 10
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
       responses:
@@ -267,11 +281,32 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /api/destinations/countries:
+    get:
+      tags: [Destinations]
+      summary: Pays du catalogue
+      description: |
+        Disponible. Étudiant et admin. Chaque pays une fois, par ordre
+        alphabétique : les choix du filtre `country`.
+      operationId: listDestinationCountries
+      responses:
+        "200":
+          description: Les pays.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+              example: [Allemagne, Australie, Autriche]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /api/destinations/{destinationId}:
     get:
       tags: [Destinations]
       summary: Détail d'une destination
-      description: Prévue. Étudiant et admin.
+      description: Disponible. Étudiant et admin.
       operationId: getDestination
       parameters:
         - $ref: "#/components/parameters/DestinationId"

@@ -45,8 +45,8 @@ configurations ne sont pas encore versionnées (#53) : une modification
 remplace l'ancienne valeur.
 
 La page « Critères » de l'espace administration fait l'étape 3 sans API à
-écrire : choisir la configuration, ajouter un attribut, régler poids, diviseur
-et seuil, puis enregistrer (un `PUT` de la configuration entière).
+écrire : choisir la configuration et son algorithme, ajouter un attribut,
+régler poids, diviseur et seuil, puis enregistrer (un `PUT` de la configuration entière).
 
 Les étapes 1 et 2 sont faites ensemble : un attribut ne peut pas exister sans
 valeur pour un étudiant. Si c'est le cas malgré tout (attribut ajouté

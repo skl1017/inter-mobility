@@ -985,8 +985,15 @@ paths:
                 configurationId:
                   type: integer
                   minimum: 1
+                algorithm:
+                  description: |
+                    Remplace l'algorithme de la configuration pour cette
+                    simulation. Absent : celui de la configuration.
+                  allOf:
+                    - $ref: "#/components/schemas/Algorithm"
             example:
               configurationId: 1
+              algorithm: min-cost
       responses:
         "200":
           description: Simulation terminée.

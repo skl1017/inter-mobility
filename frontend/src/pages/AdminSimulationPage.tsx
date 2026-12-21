@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ApiError, type Simulation, type StudentOutcome, runSimulation } from '../api/client'
 import { Pagination } from '../components/Pagination'
 import { useApi } from '../hooks/useApi'
+import { ALGORITHMS } from '../lib/algorithms'
 import { describeStep } from '../lib/describeStep'
 import { destinationLabel } from '../lib/destinationLabel'
 import { loadStudentsAndDestinations } from '../lib/loadStudentsAndDestinations'
@@ -41,6 +42,8 @@ function matchesFilter(outcome: StudentOutcome, filter: Filter): boolean {
 function AdminSimulationPage() {
   const { state: data } = useApi(loadStudentsAndDestinations)
   const [run, setRun] = useState<RunState>({ status: 'idle' })
+  // Empty: the algorithm saved in the configuration.
+  const [algorithm, setAlgorithm] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [page, setPage] = useState(1)
 
@@ -58,7 +61,7 @@ function AdminSimulationPage() {
     setRun({ status: 'running' })
     setPage(1)
     try {
-      const simulation = await runSimulation(DEFAULT_CONFIGURATION_ID)
+      const simulation = await runSimulation(DEFAULT_CONFIGURATION_ID, algorithm || undefined)
       setRun({ status: 'done', simulation })
     } catch (error) {
       const message =
@@ -97,6 +100,27 @@ function AdminSimulationPage() {
 
       {loaded && (
         <>
+          <div className="form-field">
+            <label htmlFor="simulation-algorithm">Algorithme d’affectation</label>
+            <select
+              id="simulation-algorithm"
+              value={algorithm}
+              disabled={run.status === 'running'}
+              onChange={(event) => setAlgorithm(event.target.value)}
+              aria-describedby="simulation-algorithm-help"
+            >
+              <option value="">Celui de la configuration</option>
+              {ALGORITHMS.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <p className="field-help" id="simulation-algorithm-help">
+              Ce choix vaut pour cette simulation : la configuration n’est pas modifiée.
+            </p>
+          </div>
+
           <button
             className="button"
             type="button"

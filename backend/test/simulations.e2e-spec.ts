@@ -103,6 +103,33 @@ describe('Simulations API (e2e)', () => {
     ).toBe(3);
   });
 
+  it('replaces the algorithm for one run, without changing the configuration', async () => {
+    const id = await createGpaConfiguration();
+    const chosen = await simulate({
+      configurationId: id,
+      algorithm: 'min-cost',
+    }).expect(200);
+    expect(chosen.body.algorithm).toBe('min-cost');
+    expect(chosen.body.rounds).toEqual([]);
+
+    const next = await simulate({ configurationId: id }).expect(200);
+    expect(next.body.algorithm).toBe('gale-shapley');
+  });
+
+  it('answers 400 for an unknown algorithm', async () => {
+    const response = await simulate({
+      configurationId: 1,
+      algorithm: 'inconnu',
+    }).expect(400);
+    expect(response.body.errors).toEqual([
+      {
+        field: 'algorithm',
+        message:
+          'Choisissez un algorithme disponible : gale-shapley, min-cost.',
+      },
+    ]);
+  });
+
   it('gives a different result once a criterion is changed', async () => {
     const id = await createGpaConfiguration();
     const before = await simulate({ configurationId: id }).expect(200);

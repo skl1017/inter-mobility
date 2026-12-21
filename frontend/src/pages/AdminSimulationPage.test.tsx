@@ -107,6 +107,20 @@ describe('AdminSimulationPage', () => {
     expect(JSON.parse(String(init?.body))).toEqual({ configurationId: 1 })
   })
 
+  it('runs the algorithm chosen for this simulation', async () => {
+    const fetchMock = mockFetch(routes({ body: { ...simulation, algorithm: 'min-cost', rounds: [] } }))
+    render(<AdminSimulationPage />)
+
+    const algorithm = await screen.findByRole('combobox', { name: 'Algorithme d’affectation' })
+    expect(algorithm).toHaveDisplayValue('Celui de la configuration')
+    await userEvent.setup().selectOptions(algorithm, 'min-cost')
+    await runAssignment()
+
+    expect(await screen.findByText(/algorithme min-cost/)).toBeInTheDocument()
+    const [, init] = fetchMock.mock.calls.at(-1)!
+    expect(JSON.parse(String(init?.body))).toEqual({ configurationId: 1, algorithm: 'min-cost' })
+  })
+
   it('shows the statistics of the run', async () => {
     mockFetch(routes())
     render(<AdminSimulationPage />)

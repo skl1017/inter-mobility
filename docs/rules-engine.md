@@ -133,6 +133,11 @@ lance l'affectation et renvoie, sans rien sauvegarder :
   sans place, répartition par rang de vœu obtenu, paires bloquantes ;
 - une ligne par étudiant : écarté ou non, score, destination, rang du vœu.
 
+Un champ `algorithm` facultatif (`gale-shapley` ou `min-cost`) remplace celui de
+la configuration pour cette simulation seulement : pratique pour comparer les
+deux algorithmes sur les mêmes critères. La page « Simulation » le propose dans
+une liste.
+
 ### Déroulé par tours
 
 L'affectation Gale-Shapley se déroule par tours. À chaque tour, chaque étudiant

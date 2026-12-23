@@ -8,6 +8,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Added
 
+- Pages « Destinations » et fiche d'une destination dans l'espace étudiant : filtres (université ou ville, pays, score d'anglais, GPA, places) gardés dans l'adresse, tableau paginé, conditions d'accès et source de chaque destination, et bouton pour ajouter la destination à ses vœux.
+- Page « Mes vœux » de l'espace étudiant : voir ses vœux, en ajouter, en retirer et les réordonner avec des boutons « Monter » et « Descendre » utilisables au clavier, puis les enregistrer. Chaque changement est annoncé aux lecteurs d'écran, et une erreur du serveur s'affiche sous le vœu concerné.
 - Filtres du catalogue sur `GET /api/destinations` : pays (`country`), recherche dans le nom ou la ville (`q`), score d'anglais (`englishScore`), GPA (`gpa`) et nombre de places minimum (`minSeats`). Ils se combinent et `total` compte les résultats filtrés.
 - Route `GET /api/destinations/{id}` : détail d'une destination, 404 si elle n'existe pas.
 - Route `GET /api/destinations/countries` : les pays du catalogue, pour le filtre.

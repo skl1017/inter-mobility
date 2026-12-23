@@ -597,3 +597,25 @@ select:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 24px;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.filters-actions {
+  grid-column: 1 / -1;
+}
+
+.results-count {
+  margin-bottom: 12px;
+  color: var(--color-heading);
+  font-weight: 600;
+}

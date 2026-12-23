@@ -19,9 +19,9 @@ export class AssignmentsController {
   @Post()
   @HttpCode(200)
   async simulate(@Body() body: unknown) {
-    const { configurationId } = parseSimulationDto(body);
+    const dto = parseSimulationDto(body);
     try {
-      return await this.assignments.simulate(configurationId);
+      return await this.assignments.simulate(dto);
     } catch (error) {
       // Incomplete data or configuration: the computation refuses to run.
       if (error instanceof RulesValidationError) {

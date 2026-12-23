@@ -13,6 +13,7 @@ import {
 } from '../api/client'
 import AttributesPanel from '../components/AttributesPanel'
 import { useApi } from '../hooks/useApi'
+import { ALGORITHMS } from '../lib/algorithms'
 
 const GENERAL_ERROR = 'Impossible d’enregistrer la configuration. Réessayez.'
 
@@ -53,8 +54,8 @@ function parseNumber(text: string): number | null {
 
 // Client-side checks give quick feedback; the server stays the reference.
 function buildBody(
-  configuration: Configuration,
   name: string,
+  algorithm: string,
   rows: Row[],
 ): { body: ConfigurationBody | null; errors: Errors } {
   const errors: Errors = {}
@@ -89,7 +90,7 @@ function buildBody(
   return {
     body: {
       name: name.trim(),
-      algorithm: configuration.algorithm,
+      algorithm,
       criteria,
       tieBreakOrder: rows.map((row) => row.key),
     },
@@ -124,6 +125,7 @@ type FormProps = {
 // The form is mounted per configuration (key): its state starts from it.
 function ConfigurationForm({ configuration, attributes, onSaved }: FormProps) {
   const [name, setName] = useState(configuration.name)
+  const [algorithm, setAlgorithm] = useState(configuration.algorithm)
   const [rows, setRows] = useState(() => rowFrom(configuration))
   const [errors, setErrors] = useState<Errors>({})
   const [saved, setSaved] = useState(false)
@@ -175,7 +177,7 @@ function ConfigurationForm({ configuration, attributes, onSaved }: FormProps) {
 
   async function save(event: FormEvent) {
     event.preventDefault()
-    const { body, errors: problems } = buildBody(configuration, name, rows)
+    const { body, errors: problems } = buildBody(name, algorithm, rows)
     setErrors(problems)
     setSaved(false)
     if (!body) return
@@ -184,6 +186,7 @@ function ConfigurationForm({ configuration, attributes, onSaved }: FormProps) {
     try {
       const result = await saveConfiguration(configuration.id, body)
       setName(result.name)
+      setAlgorithm(result.algorithm)
       setRows(rowFrom(result))
       setSaved(true)
       onSaved(result)
@@ -215,6 +218,30 @@ function ConfigurationForm({ configuration, attributes, onSaved }: FormProps) {
             {errors.name}
           </p>
         )}
+      </div>
+
+      <div className="form-field">
+        <label htmlFor="configuration-algorithm">Algorithme d’affectation</label>
+        <select
+          id="configuration-algorithm"
+          value={algorithm}
+          onChange={(event) => {
+            setAlgorithm(event.target.value)
+            setErrors({})
+            setSaved(false)
+          }}
+          aria-describedby="configuration-algorithm-help"
+        >
+          {ALGORITHMS.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <p className="field-help" id="configuration-algorithm-help">
+          Gale-Shapley respecte toujours le classement par score. Le coût minimal place le plus
+          d’étudiants possible, quitte à ne pas suivre ce classement pour chaque place.
+        </p>
       </div>
 
       {rows.length === 0 && <p>Aucun critère : cette configuration n’écarte ni ne classe personne.</p>}
@@ -462,7 +489,7 @@ function AdminCriteriaPage() {
       <p className="eyebrow">Administration</p>
       <h1>Critères d’affectation</h1>
       <p className="page-intro">
-        Modifiez les critères, leur poids, leur diviseur, leur seuil et l’ordre de départage. Enregistrer
+        Modifiez l’algorithme, les critères, leur poids, leur diviseur, leur seuil et l’ordre de départage. Enregistrer
         remplace la configuration : les configurations ne sont pas encore versionnées.
       </p>
 

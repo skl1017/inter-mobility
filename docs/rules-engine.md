@@ -39,14 +39,14 @@ dans [`openapi.yaml`](openapi.yaml)) :
 | `PATCH /api/configurations/{id}/criteria/{attribut}` | Modifier le poids, le diviseur ou le seuil d'un critère (`threshold: null` le retire) |
 
 Une erreur de saisie renvoie `400` avec le champ en cause et une correction
-(ex. `criteria[1].attribute` : l'attribut n'existe pas). Seul l'algorithme
-`gale-shapley` est accepté tant que le second (#57) n'existe pas. Les
+(ex. `criteria[1].attribute` : l'attribut n'existe pas). L'algorithme est
+`gale-shapley` ou `min-cost` (voir « Algorithmes d'affectation »). Les
 configurations ne sont pas encore versionnées (#53) : une modification
 remplace l'ancienne valeur.
 
 La page « Critères » de l'espace administration fait l'étape 3 sans API à
-écrire : choisir la configuration, ajouter un attribut, régler poids, diviseur
-et seuil, puis enregistrer (un `PUT` de la configuration entière).
+écrire : choisir la configuration et son algorithme, ajouter un attribut,
+régler poids, diviseur et seuil, puis enregistrer (un `PUT` de la configuration entière).
 
 Les étapes 1 et 2 sont faites ensemble : un attribut ne peut pas exister sans
 valeur pour un étudiant. Si c'est le cas malgré tout (attribut ajouté
@@ -133,6 +133,11 @@ lance l'affectation et renvoie, sans rien sauvegarder :
   sans place, répartition par rang de vœu obtenu, paires bloquantes ;
 - une ligne par étudiant : écarté ou non, score, destination, rang du vœu.
 
+Un champ `algorithm` facultatif (`gale-shapley` ou `min-cost`) remplace celui de
+la configuration pour cette simulation seulement : pratique pour comparer les
+deux algorithmes sur les mêmes critères. La page « Simulation » le propose dans
+une liste.
+
 ### Déroulé par tours
 
 L'affectation Gale-Shapley se déroule par tours. À chaque tour, chaque étudiant
@@ -146,6 +151,42 @@ La simulation renvoie un résumé de chaque tour et le parcours de chaque étudi
 (retenu, refusé, évincé). L'ordre des propositions ne change pas le résultat
 final, qui reste la même affectation stable.
 
+L'algorithme `min-cost` ne procède pas par tours : la simulation renvoie alors
+une liste de tours vide et aucun parcours.
+
 Si la validation échoue (donnée manquante, configuration invalide), la route
 répond `422` avec le message de l'exception, sans calculer. La sauvegarde et
 le rejeu à l'identique arrivent avec #53.
+
+## Algorithmes d'affectation
+
+Les deux algorithmes reçoivent les mêmes données (les étudiants retenus par les
+seuils, leurs vœux, les places et le classement par score) et renvoient une
+affectation. Ce sont des fonctions pures, dans `assignments/algorithms/`, que
+la configuration choisit par son nom.
+
+| | `gale-shapley` | `min-cost` |
+| --- | --- | --- |
+| Principe | Les étudiants proposent par tours ; chaque destination garde les mieux classés. | La somme des rangs de vœux obtenus est la plus basse possible. |
+| Rôle du score | Décide de chaque place disputée. | Décide seulement qui est placé quand les places manquent. |
+| Stabilité | Aucune paire bloquante. | Des paires bloquantes possibles. |
+| Déroulé | Un résumé par tour. | Aucun : calcul d'un seul bloc. |
+
+### Affectation à coût minimal
+
+Le coût d'un étudiant placé est le rang du vœu obtenu (1 pour le premier). Les
+étudiants sont pris du mieux classé au moins bien classé. Chacun est placé si
+une place peut lui être trouvée, au coût le plus bas : une place libre, ou une
+place libérée en déplaçant des étudiants déjà placés vers un autre de leurs
+vœux. Un étudiant placé peut être déplacé, jamais retiré. Le chemin le moins
+coûteux se calcule avec l'algorithme de Bellman-Ford (un déplacement coûte la
+différence entre les rangs des deux vœux).
+
+Résultat : le plus grand nombre possible d'étudiants est placé, les mieux
+classés d'abord quand les places manquent, et, pour ces étudiants, la somme
+des rangs de vœux est la plus basse possible.
+
+Exemple : l'étudiant A (mieux classé) demande Lyon puis Lille, B demande
+seulement Lyon, une place chacune. Gale-Shapley donne Lyon à A et rien à B ;
+le coût minimal donne Lille à A et Lyon à B. A préfère Lyon et passe devant B :
+la paire (A, Lyon) est bloquante.

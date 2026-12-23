@@ -209,10 +209,11 @@ export type Simulation = {
 
 // Runs an assignment without saving it. The API answers 422 when the data
 // or the configuration is invalid, with a message ready to show.
-export function runSimulation(configurationId: number): Promise<Simulation> {
+// Without an algorithm, the one of the configuration is used.
+export function runSimulation(configurationId: number, algorithm?: string): Promise<Simulation> {
   return apiFetch<Simulation>('/simulations', {
     method: 'POST',
-    body: JSON.stringify({ configurationId }),
+    body: JSON.stringify({ configurationId, algorithm }),
   })
 }
 
@@ -327,5 +328,25 @@ export function renameAttribute(key: string, name: string): Promise<AttributeDef
   return apiFetch<AttributeDefinition>(`/attributes/${encodeURIComponent(key)}`, {
     method: 'PATCH',
     body: JSON.stringify({ name }),
+  })
+}
+
+export type Wish = {
+  // 1 = favourite.
+  rank: number
+  destination: Pick<Destination, 'id' | 'name' | 'city' | 'country'>
+}
+
+// Wishes of the logged-in student, favourite first.
+export function getMyWishes(): Promise<Wish[]> {
+  return apiFetch<Wish[]>('/me/wishes')
+}
+
+// Replaces every wish: the order of the list gives the rank. The API answers
+// 400 with one error per position (destinationIds[i]) when the list is invalid.
+export function saveMyWishes(destinationIds: number[]): Promise<Wish[]> {
+  return apiFetch<Wish[]>('/me/wishes', {
+    method: 'PUT',
+    body: JSON.stringify({ destinationIds }),
   })
 }

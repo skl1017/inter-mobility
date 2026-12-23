@@ -10,6 +10,12 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 - Pages « Destinations » et fiche d'une destination dans l'espace étudiant : filtres (université ou ville, pays, score d'anglais, GPA, places) gardés dans l'adresse, tableau paginé, conditions d'accès et source de chaque destination, et bouton pour ajouter la destination à ses vœux.
 - Page « Mes vœux » de l'espace étudiant : voir ses vœux, en ajouter, en retirer et les réordonner avec des boutons « Monter » et « Descendre » utilisables au clavier, puis les enregistrer. Chaque changement est annoncé aux lecteurs d'écran, et une erreur du serveur s'affiche sous le vœu concerné.
+- Filtres du catalogue sur `GET /api/destinations` : pays (`country`), recherche dans le nom ou la ville (`q`), score d'anglais (`englishScore`), GPA (`gpa`) et nombre de places minimum (`minSeats`). Ils se combinent et `total` compte les résultats filtrés.
+- Route `GET /api/destinations/{id}` : détail d'une destination, 404 si elle n'existe pas.
+- Route `GET /api/destinations/countries` : les pays du catalogue, pour le filtre.
+- Page « Mes vœux » de l'espace étudiant : voir ses vœux, en ajouter, en retirer et les réordonner avec des boutons « Monter » et « Descendre » utilisables au clavier, puis les enregistrer. Chaque changement est annoncé aux lecteurs d'écran, et une erreur du serveur s'affiche sous le vœu concerné.
+- Routes étudiant `GET /api/me/wishes` et `PUT /api/me/wishes` : lire et enregistrer ses 5 vœux ordonnés (au plus 5, sans doublon, destinations du catalogue), avec un message d'erreur par position. Un étudiant ne lit et ne modifie que ses propres vœux.
+- Second algorithme d'affectation, `min-cost` : affectation à coût minimal, qui place le plus d'étudiants possible avec la somme des rangs de vœux la plus basse. L'algorithme se choisit pour chaque configuration dans la page « Critères », et peut être remplacé pour une seule simulation dans la page « Simulation » (champ `algorithm` de `POST /api/simulations`), qui indique alors qu'il n'y a pas de déroulé par tours.
 
 ## [0.3.0] - 2026-12-14
 

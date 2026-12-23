@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ApiError, type Simulation, type StudentOutcome, runSimulation } from '../api/client'
 import { Pagination } from '../components/Pagination'
 import { useApi } from '../hooks/useApi'
+import { ALGORITHMS } from '../lib/algorithms'
 import { describeStep } from '../lib/describeStep'
 import { destinationLabel } from '../lib/destinationLabel'
 import { loadStudentsAndDestinations } from '../lib/loadStudentsAndDestinations'
@@ -41,6 +42,8 @@ function matchesFilter(outcome: StudentOutcome, filter: Filter): boolean {
 function AdminSimulationPage() {
   const { state: data } = useApi(loadStudentsAndDestinations)
   const [run, setRun] = useState<RunState>({ status: 'idle' })
+  // Empty: the algorithm saved in the configuration.
+  const [algorithm, setAlgorithm] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [page, setPage] = useState(1)
 
@@ -58,7 +61,7 @@ function AdminSimulationPage() {
     setRun({ status: 'running' })
     setPage(1)
     try {
-      const simulation = await runSimulation(DEFAULT_CONFIGURATION_ID)
+      const simulation = await runSimulation(DEFAULT_CONFIGURATION_ID, algorithm || undefined)
       setRun({ status: 'done', simulation })
     } catch (error) {
       const message =
@@ -97,6 +100,27 @@ function AdminSimulationPage() {
 
       {loaded && (
         <>
+          <div className="form-field">
+            <label htmlFor="simulation-algorithm">Algorithme d’affectation</label>
+            <select
+              id="simulation-algorithm"
+              value={algorithm}
+              disabled={run.status === 'running'}
+              onChange={(event) => setAlgorithm(event.target.value)}
+              aria-describedby="simulation-algorithm-help"
+            >
+              <option value="">Celui de la configuration</option>
+              {ALGORITHMS.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <p className="field-help" id="simulation-algorithm-help">
+              Ce choix vaut pour cette simulation : la configuration n’est pas modifiée.
+            </p>
+          </div>
+
           <button
             className="button"
             type="button"
@@ -171,37 +195,46 @@ function AdminSimulationPage() {
               </table>
 
               <h3 className="section-heading">Déroulé de l’algorithme</h3>
-              <p>
-                Affectation terminée en {simulation.rounds.length}{' '}
-                {simulation.rounds.length > 1 ? 'tours' : 'tour'}.
-              </p>
-              <div className="table-wrapper" tabIndex={0}>
-                <table className="data-table">
-                  <caption>Déroulé tour par tour</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Tour</th>
-                      <th scope="col">Propositions</th>
-                      <th scope="col">Retenues</th>
-                      <th scope="col">Refusées</th>
-                      <th scope="col">Évincés</th>
-                      <th scope="col">Encore libres</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {simulation.rounds.map((round) => (
-                      <tr key={round.round}>
-                        <th scope="row">Tour {round.round}</th>
-                        <td>{round.proposals}</td>
-                        <td>{round.held}</td>
-                        <td>{round.refused}</td>
-                        <td>{round.displaced}</td>
-                        <td>{round.freeAfter}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {simulation.rounds.length === 0 ? (
+                <p>
+                  Cet algorithme calcule l’affectation d’un seul bloc : il n’y a pas de déroulé par
+                  tours ni de parcours par étudiant.
+                </p>
+              ) : (
+                <>
+                  <p>
+                    Affectation terminée en {simulation.rounds.length}{' '}
+                    {simulation.rounds.length > 1 ? 'tours' : 'tour'}.
+                  </p>
+                  <div className="table-wrapper" tabIndex={0}>
+                    <table className="data-table">
+                      <caption>Déroulé tour par tour</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Tour</th>
+                          <th scope="col">Propositions</th>
+                          <th scope="col">Retenues</th>
+                          <th scope="col">Refusées</th>
+                          <th scope="col">Évincés</th>
+                          <th scope="col">Encore libres</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {simulation.rounds.map((round) => (
+                          <tr key={round.round}>
+                            <th scope="row">Tour {round.round}</th>
+                            <td>{round.proposals}</td>
+                            <td>{round.held}</td>
+                            <td>{round.refused}</td>
+                            <td>{round.displaced}</td>
+                            <td>{round.freeAfter}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
 
               <div className="form-field filter-field">
                 <label htmlFor="status-filter">Filtrer par statut</label>
@@ -233,7 +266,7 @@ function AdminSimulationPage() {
                           <th scope="col">Score</th>
                           <th scope="col">Destination obtenue</th>
                           <th scope="col">Statut</th>
-                          <th scope="col">Parcours</th>
+                          {simulation.rounds.length > 0 && <th scope="col">Parcours</th>}
                         </tr>
                       </thead>
                       <tbody>
@@ -247,25 +280,27 @@ function AdminSimulationPage() {
                                 : destinationLabel(destinations, outcome.destinationId)}
                             </td>
                             <td>{statusLabel(outcome)}</td>
-                            <td>
-                              {outcome.eliminated ? (
-                                'Éliminé par un seuil avant l’affectation : aucune proposition.'
-                              ) : outcome.steps.length === 0 ? (
-                                'Aucun vœu : aucune proposition.'
-                              ) : (
-                                <details>
-                                  <summary>
-                                    Parcours de {nameOf(outcome.studentId)} ({outcome.steps.length}{' '}
-                                    {outcome.steps.length > 1 ? 'étapes' : 'étape'})
-                                  </summary>
-                                  <ol className="steps">
-                                    {outcome.steps.map((step) => (
-                                      <li key={step.round}>{describeStep(step, destinations)}</li>
-                                    ))}
-                                  </ol>
-                                </details>
-                              )}
-                            </td>
+                            {simulation.rounds.length > 0 && (
+                              <td>
+                                {outcome.eliminated ? (
+                                  'Éliminé par un seuil avant l’affectation : aucune proposition.'
+                                ) : outcome.steps.length === 0 ? (
+                                  'Aucun vœu : aucune proposition.'
+                                ) : (
+                                  <details>
+                                    <summary>
+                                      Parcours de {nameOf(outcome.studentId)} ({outcome.steps.length}{' '}
+                                      {outcome.steps.length > 1 ? 'étapes' : 'étape'})
+                                    </summary>
+                                    <ol className="steps">
+                                      {outcome.steps.map((step) => (
+                                        <li key={step.round}>{describeStep(step, destinations)}</li>
+                                      ))}
+                                    </ol>
+                                  </details>
+                                )}
+                              </td>
+                            )}
                           </tr>
                         ))}
                       </tbody>

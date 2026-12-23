@@ -1,5 +1,5 @@
 // Integration test of the whole chain, on a data set generated with a fixed
-// seed: generate students → validate → score → Gale-Shapley → stability.
+// seed: generate students → validate → score → algorithm → stability.
 import destinationsData from '../database/seed/destinations.json' with { type: 'json' };
 import type { ScoringCriterion } from '../rules/scoring.js';
 import { RulesValidationError } from '../rules/validation.js';
@@ -56,8 +56,9 @@ const criteria: ScoringCriterion[] = [
   },
 ];
 
-function run() {
+function run(algorithm = 'gale-shapley') {
   return computeAssignment({
+    algorithm,
     criteria,
     attributes: INITIAL_ATTRIBUTES,
     students,
@@ -130,11 +131,47 @@ describe('Assignment chain', () => {
 
     expect(() =>
       computeAssignment({
+        algorithm: 'gale-shapley',
         criteria,
         attributes: INITIAL_ATTRIBUTES,
         students: [{ ...first, attributes: incomplete }, ...others],
         destinations,
       }),
     ).toThrow(RulesValidationError);
+  });
+});
+
+describe('Assignment chain with the min-cost algorithm', () => {
+  const result = run('min-cost');
+  const placed = (assignment: Map<number, number | null>) =>
+    [...assignment.values()].filter((d) => d !== null).length;
+
+  it('places at least as many students as Gale-Shapley, without rounds', () => {
+    expect(placed(result.assignment)).toBeGreaterThanOrEqual(
+      placed(run().assignment),
+    );
+    expect(result.rounds).toEqual([]);
+  });
+
+  it('assigns students only to one of their wishes, within the seats', () => {
+    const taken = new Map<number, number>();
+    for (const student of students) {
+      const destinationId = result.assignment.get(student.id);
+      if (destinationId != null) {
+        expect(student.wishes).toContain(destinationId);
+        taken.set(destinationId, (taken.get(destinationId) ?? 0) + 1);
+      }
+    }
+    for (const { id, seats } of destinations) {
+      expect(taken.get(id) ?? 0).toBeLessThanOrEqual(seats);
+    }
+  });
+
+  it('produces the same assignment when run again', () => {
+    expect(run('min-cost')).toEqual(result);
+  });
+
+  it('refuses an unknown algorithm', () => {
+    expect(() => run('random')).toThrow('Algorithme « random » inconnu.');
   });
 });

@@ -14,10 +14,12 @@ describe('Simulations API (e2e)', () => {
     http().post('/api/simulations').set('Cookie', admin).send(body);
 
   // A configuration with one criterion on the GPA, without threshold.
-  async function createGpaConfiguration(): Promise<number> {
+  async function createGpaConfiguration(
+    algorithm = 'gale-shapley',
+  ): Promise<number> {
     const { id } = await testApp.dataSource
       .getRepository(Configuration)
-      .save({ name: 'GPA seul', algorithm: 'gale-shapley' });
+      .save({ name: 'GPA seul', algorithm });
     await testApp.dataSource.getRepository(Criterion).insert({
       configurationId: id,
       attributeKey: 'gpa',
@@ -88,6 +90,44 @@ describe('Simulations API (e2e)', () => {
       expect(Array.isArray(outcome.steps)).toBe(true);
       if (outcome.eliminated) expect(outcome.steps).toEqual([]);
     }
+  });
+
+  it('runs the min-cost algorithm, which has no rounds', async () => {
+    const id = await createGpaConfiguration('min-cost');
+    const { body } = await simulate({ configurationId: id }).expect(200);
+
+    expect(body.algorithm).toBe('min-cost');
+    expect(body.rounds).toEqual([]);
+    expect(
+      body.statistics.assignedCount + body.statistics.unassignedCount,
+    ).toBe(3);
+  });
+
+  it('replaces the algorithm for one run, without changing the configuration', async () => {
+    const id = await createGpaConfiguration();
+    const chosen = await simulate({
+      configurationId: id,
+      algorithm: 'min-cost',
+    }).expect(200);
+    expect(chosen.body.algorithm).toBe('min-cost');
+    expect(chosen.body.rounds).toEqual([]);
+
+    const next = await simulate({ configurationId: id }).expect(200);
+    expect(next.body.algorithm).toBe('gale-shapley');
+  });
+
+  it('answers 400 for an unknown algorithm', async () => {
+    const response = await simulate({
+      configurationId: 1,
+      algorithm: 'inconnu',
+    }).expect(400);
+    expect(response.body.errors).toEqual([
+      {
+        field: 'algorithm',
+        message:
+          'Choisissez un algorithme disponible : gale-shapley, min-cost.',
+      },
+    ]);
   });
 
   it('gives a different result once a criterion is changed', async () => {

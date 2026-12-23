@@ -131,6 +131,22 @@ describe('AdminCriteriaPage', () => {
     ])
   })
 
+  it('shows the algorithm of the configuration and saves the chosen one', async () => {
+    const user = userEvent.setup()
+    const fetchMock = renderPage({
+      'PUT /configurations/1': { body: { ...configuration, algorithm: 'min-cost' } },
+    })
+
+    const algorithm = await screen.findByRole('combobox', { name: 'Algorithme d’affectation' })
+    expect(algorithm).toHaveValue('gale-shapley')
+    await user.selectOptions(algorithm, 'min-cost')
+    await user.click(screen.getByRole('button', { name: 'Enregistrer la configuration' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Configuration enregistrée.')
+    expect(sentBodies(fetchMock)).toEqual([expect.objectContaining({ algorithm: 'min-cost' })])
+    expect(algorithm).toHaveValue('min-cost')
+  })
+
   it('adds an unused attribute and removes a criterion', async () => {
     const user = userEvent.setup()
     const fetchMock = renderPage({

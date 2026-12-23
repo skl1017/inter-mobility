@@ -330,3 +330,23 @@ export function renameAttribute(key: string, name: string): Promise<AttributeDef
     body: JSON.stringify({ name }),
   })
 }
+
+export type Wish = {
+  // 1 = favourite.
+  rank: number
+  destination: Pick<Destination, 'id' | 'name' | 'city' | 'country'>
+}
+
+// Wishes of the logged-in student, favourite first.
+export function getMyWishes(): Promise<Wish[]> {
+  return apiFetch<Wish[]>('/me/wishes')
+}
+
+// Replaces every wish: the order of the list gives the rank. The API answers
+// 400 with one error per position (destinationIds[i]) when the list is invalid.
+export function saveMyWishes(destinationIds: number[]): Promise<Wish[]> {
+  return apiFetch<Wish[]>('/me/wishes', {
+    method: 'PUT',
+    body: JSON.stringify({ destinationIds }),
+  })
+}

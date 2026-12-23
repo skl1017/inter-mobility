@@ -1,8 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
+import { ALGORITHMS } from '../../assignments/assignment.js';
 import type { ThresholdType } from '../criterion.entity.js';
 
 // Algorithms the assignment can run today (the greedy one comes with #57).
-export const ALGORITHMS = ['gale-shapley'];
+const ALGORITHM_NAMES = Object.keys(ALGORITHMS);
 
 export type ThresholdDto = { type: ThresholdType; value: number };
 
@@ -115,10 +116,10 @@ export function parseConfigurationDto(body: unknown): ConfigurationDto {
       message: 'Donnez un nom à la configuration.',
     });
   }
-  if (typeof algorithm !== 'string' || !ALGORITHMS.includes(algorithm)) {
+  if (typeof algorithm !== 'string' || !ALGORITHM_NAMES.includes(algorithm)) {
     errors.push({
       field: 'algorithm',
-      message: `Choisissez un algorithme disponible : ${ALGORITHMS.join(', ')}.`,
+      message: `Choisissez un algorithme disponible : ${ALGORITHM_NAMES.join(', ')}.`,
     });
   }
 

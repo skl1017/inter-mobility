@@ -43,6 +43,14 @@ describe('parseConfigurationDto', () => {
     });
   });
 
+  it('accepts each available algorithm', () => {
+    for (const algorithm of ['gale-shapley', 'min-cost']) {
+      expect(parseConfigurationDto({ ...valid, algorithm }).algorithm).toBe(
+        algorithm,
+      );
+    }
+  });
+
   it('names every invalid field', () => {
     expect(
       errorFields(() =>

@@ -37,4 +37,41 @@ describe('parseListDestinationsDto', () => {
   ])('rejects %j', (query, fields) => {
     expect(errorFields(query)).toEqual(fields);
   });
+
+  it('reads every filter, trims texts and leaves absent ones out', () => {
+    expect(
+      parseListDestinationsDto({
+        country: ' Japon ',
+        q: 'tokyo',
+        englishScore: '800',
+        gpa: '3.2',
+        minSeats: '10',
+      }),
+    ).toEqual({
+      page: 1,
+      limit: 20,
+      country: 'Japon',
+      q: 'tokyo',
+      englishScore: 800,
+      gpa: 3.2,
+      minSeats: 10,
+    });
+    expect(parseListDestinationsDto({ country: '', q: '  ' })).toEqual({
+      page: 1,
+      limit: 20,
+    });
+  });
+
+  it.each([
+    [{ englishScore: '991' }, ['englishScore']],
+    [{ englishScore: '7.5' }, ['englishScore']],
+    [{ gpa: '4.1' }, ['gpa']],
+    [{ gpa: '3,2' }, ['gpa']],
+    [{ minSeats: '0' }, ['minSeats']],
+    [{ country: ['Japon', 'Chine'] }, ['country']],
+    [{ q: 'x'.repeat(101) }, ['q']],
+    [{ gpa: 'abc', minSeats: '-1' }, ['gpa', 'minSeats']],
+  ])('rejects the filter %j', (query, fields) => {
+    expect(errorFields(query)).toEqual(fields);
+  });
 });

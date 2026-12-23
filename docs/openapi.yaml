@@ -294,7 +294,10 @@ paths:
     get:
       tags: [Vœux]
       summary: Lire mes vœux
-      description: Prévue. Étudiant uniquement. Vœux triés par rang (1 = préféré).
+      description: |
+        Disponible. Étudiant uniquement. Vœux de l'étudiant connecté, triés
+        par rang (1 = préféré) : l'étudiant vient de la session, jamais d'un
+        identifiant envoyé par le client.
       operationId: getMyWishes
       responses:
         "200":
@@ -327,9 +330,10 @@ paths:
       tags: [Vœux]
       summary: Enregistrer mes vœux
       description: |
-        Prévue. Étudiant uniquement. Remplace **tous** les vœux par la liste
+        Disponible. Étudiant uniquement. Remplace **tous** les vœux par la liste
         envoyée : l'ordre de la liste donne le rang. Une seule requête suffit
-        donc pour ajouter, retirer ou réordonner.
+        donc pour ajouter, retirer ou réordonner. Une liste vide retire tous
+        les vœux. En cas d'erreur, les vœux précédents sont conservés.
       operationId: replaceMyWishes
       requestBody:
         required: true
@@ -350,7 +354,9 @@ paths:
                 items:
                   $ref: "#/components/schemas/Wish"
         "400":
-          description: Liste invalide (plus de 5 vœux, doublon, destination inconnue).
+          description: |
+            Liste invalide (plus de 5 vœux, doublon, identifiant invalide,
+            destination absente du catalogue). Chaque erreur nomme sa position.
           content:
             application/json:
               schema:

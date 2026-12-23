@@ -209,10 +209,11 @@ export type Simulation = {
 
 // Runs an assignment without saving it. The API answers 422 when the data
 // or the configuration is invalid, with a message ready to show.
-export function runSimulation(configurationId: number): Promise<Simulation> {
+// Without an algorithm, the one of the configuration is used.
+export function runSimulation(configurationId: number, algorithm?: string): Promise<Simulation> {
   return apiFetch<Simulation>('/simulations', {
     method: 'POST',
-    body: JSON.stringify({ configurationId }),
+    body: JSON.stringify({ configurationId, algorithm }),
   })
 }
 

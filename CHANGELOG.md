@@ -9,6 +9,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 ### Added
 
 - Page « Mes vœux » de l'espace étudiant : voir ses vœux, en ajouter, en retirer et les réordonner avec des boutons « Monter » et « Descendre » utilisables au clavier, puis les enregistrer. Chaque changement est annoncé aux lecteurs d'écran, et une erreur du serveur s'affiche sous le vœu concerné.
+- Routes étudiant `GET /api/me/wishes` et `PUT /api/me/wishes` : lire et enregistrer ses 5 vœux ordonnés (au plus 5, sans doublon, destinations du catalogue), avec un message d'erreur par position. Un étudiant ne lit et ne modifie que ses propres vœux.
+- Second algorithme d'affectation, `min-cost` : affectation à coût minimal, qui place le plus d'étudiants possible avec la somme des rangs de vœux la plus basse. L'algorithme se choisit pour chaque configuration dans la page « Critères », et peut être remplacé pour une seule simulation dans la page « Simulation » (champ `algorithm` de `POST /api/simulations`), qui indique alors qu'il n'y a pas de déroulé par tours.
 
 ## [0.3.0] - 2026-12-14
 

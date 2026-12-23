@@ -16,9 +16,21 @@ import {
   type Assignment,
   galeShapleyStudents,
   type MatchingInput,
+  type MatchingResult,
   type Place,
   type Round,
 } from './algorithms/gale-shapley.js';
+import { minCostAssignment } from './algorithms/min-cost.js';
+
+// Algorithms a configuration can choose, by name. They share one interface,
+// so the rest of the chain does not depend on the algorithm.
+export const ALGORITHMS: Record<
+  string,
+  (input: MatchingInput) => MatchingResult
+> = {
+  'gale-shapley': galeShapleyStudents,
+  'min-cost': minCostAssignment,
+};
 
 export type AssignmentStudent = {
   id: number;
@@ -33,16 +45,21 @@ export type AssignmentResult = {
   input: MatchingInput;
   assignment: Assignment;
   // What happened at each round of the algorithm: explains each result.
+  // Empty for an algorithm without rounds (min-cost).
   rounds: Round[];
 };
 
 export function computeAssignment(data: {
+  algorithm: string;
   criteria: ScoringCriterion[];
   attributes: Pick<Attribute, 'key'>[];
   students: AssignmentStudent[];
   destinations: Place[];
 }): AssignmentResult {
-  const { criteria, attributes, students, destinations } = data;
+  const { algorithm, criteria, attributes, students, destinations } = data;
+  if (!Object.hasOwn(ALGORITHMS, algorithm)) {
+    throw new Error(`Algorithme « ${algorithm} » inconnu.`);
+  }
   validateConfiguration(criteria, attributes);
   validateStudents(criteria, students);
 
@@ -62,7 +79,7 @@ export function computeAssignment(data: {
     destinations,
     ranking: retained.map((evaluation) => evaluation.studentId),
   };
-  const { assignment, rounds } = galeShapleyStudents(input);
+  const { assignment, rounds } = ALGORITHMS[algorithm](input);
   for (const { id } of students) {
     if (!retainedIds.has(id)) assignment.set(id, null);
   }

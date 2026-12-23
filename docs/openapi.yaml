@@ -294,7 +294,10 @@ paths:
     get:
       tags: [Vœux]
       summary: Lire mes vœux
-      description: Prévue. Étudiant uniquement. Vœux triés par rang (1 = préféré).
+      description: |
+        Disponible. Étudiant uniquement. Vœux de l'étudiant connecté, triés
+        par rang (1 = préféré) : l'étudiant vient de la session, jamais d'un
+        identifiant envoyé par le client.
       operationId: getMyWishes
       responses:
         "200":
@@ -327,9 +330,10 @@ paths:
       tags: [Vœux]
       summary: Enregistrer mes vœux
       description: |
-        Prévue. Étudiant uniquement. Remplace **tous** les vœux par la liste
+        Disponible. Étudiant uniquement. Remplace **tous** les vœux par la liste
         envoyée : l'ordre de la liste donne le rang. Une seule requête suffit
-        donc pour ajouter, retirer ou réordonner.
+        donc pour ajouter, retirer ou réordonner. Une liste vide retire tous
+        les vœux. En cas d'erreur, les vœux précédents sont conservés.
       operationId: replaceMyWishes
       requestBody:
         required: true
@@ -350,7 +354,9 @@ paths:
                 items:
                   $ref: "#/components/schemas/Wish"
         "400":
-          description: Liste invalide (plus de 5 vœux, doublon, destination inconnue).
+          description: |
+            Liste invalide (plus de 5 vœux, doublon, identifiant invalide,
+            destination absente du catalogue). Chaque erreur nomme sa position.
           content:
             application/json:
               schema:
@@ -686,7 +692,7 @@ paths:
         Disponible. Admin uniquement. La configuration est validée côté
         serveur : chaque critère est complet et référence un attribut
         existant, et `tieBreakOrder` contient exactement les attributs des
-        critères. Seul `gale-shapley` est accepté tant que #57 n'est pas fait.
+        critères. L'algorithme est `gale-shapley` ou `min-cost`.
       operationId: createConfiguration
       requestBody:
         required: true
@@ -811,8 +817,8 @@ paths:
                 algorithm:
                   $ref: "#/components/schemas/Algorithm"
             example:
-              name: Configuration 2027 (glouton)
-              algorithm: greedy-score
+              name: Configuration 2027 (coût minimal)
+              algorithm: min-cost
       responses:
         "201":
           description: Copie créée.
@@ -985,8 +991,15 @@ paths:
                 configurationId:
                   type: integer
                   minimum: 1
+                algorithm:
+                  description: |
+                    Remplace l'algorithme de la configuration pour cette
+                    simulation. Absent : celui de la configuration.
+                  allOf:
+                    - $ref: "#/components/schemas/Algorithm"
             example:
               configurationId: 1
+              algorithm: min-cost
       responses:
         "200":
           description: Simulation terminée.
@@ -1463,10 +1476,11 @@ components:
 
     Algorithm:
       type: string
-      enum: [gale-shapley, greedy-score]
+      enum: [gale-shapley, min-cost]
       description: |
         `gale-shapley` : mariages stables, proposé par les étudiants.
-        `greedy-score` : glouton par score (#57, prévu).
+        `min-cost` : affectation à coût minimal (somme des rangs de vœux
+        obtenus la plus basse), sans tours.
 
     Threshold:
       type: object
@@ -1765,7 +1779,9 @@ components:
             blockingPairs: 0
         rounds:
           type: array
-          description: Déroulé de l'algorithme, un résumé par tour.
+          description: |
+            Déroulé de l'algorithme, un résumé par tour. Vide pour
+            `min-cost`, qui calcule l'affectation d'un seul bloc.
           items:
             $ref: "#/components/schemas/RoundSummary"
         results:

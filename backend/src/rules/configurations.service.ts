@@ -1,6 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import { Attribute } from './attribute.entity.js';
+import {
+  toConfigurationDto,
+  toScoringCriteria,
+} from './configuration-mapping.js';
 import { Configuration } from './configuration.entity.js';
 import { Criterion } from './criterion.entity.js';
 import {
@@ -12,36 +16,8 @@ import {
 
 export type ConfigurationView = ConfigurationDto & { id: number };
 
-// Database columns to API format: threshold as one object, tie-break order
-// as a list of attribute keys.
-function toView({
-  id,
-  name,
-  algorithm,
-  criteria,
-}: Configuration): ConfigurationView {
-  const byId = [...criteria].sort((a, b) => a.id - b.id);
-  const byRank = [...criteria].sort((a, b) => a.tieBreakRank - b.tieBreakRank);
-  return {
-    id,
-    name,
-    algorithm,
-    criteria: byId.map((criterion): CriterionDto => {
-      const view: CriterionDto = {
-        attribute: criterion.attributeKey,
-        weight: criterion.weight,
-        divisor: criterion.divisor,
-      };
-      if (criterion.thresholdType !== null) {
-        view.threshold = {
-          type: criterion.thresholdType,
-          value: criterion.thresholdValue!,
-        };
-      }
-      return view;
-    }),
-    tieBreakOrder: byRank.map((criterion) => criterion.attributeKey),
-  };
+function toView(configuration: Configuration): ConfigurationView {
+  return { id: configuration.id, ...toConfigurationDto(configuration) };
 }
 
 function configurationNotFound(id: number): NotFoundException {
@@ -157,18 +133,13 @@ async function checkAttributesExist(
 async function insertCriteria(
   manager: EntityManager,
   configurationId: number,
-  { criteria, tieBreakOrder }: ConfigurationDto,
+  dto: ConfigurationDto,
 ): Promise<void> {
   await manager.insert(
     Criterion,
-    criteria.map((criterion) => ({
+    toScoringCriteria(dto).map((criterion) => ({
       configurationId,
-      attributeKey: criterion.attribute,
-      weight: criterion.weight,
-      divisor: criterion.divisor,
-      thresholdType: criterion.threshold?.type ?? null,
-      thresholdValue: criterion.threshold?.value ?? null,
-      tieBreakRank: tieBreakOrder.indexOf(criterion.attribute) + 1,
+      ...criterion,
     })),
   );
 }

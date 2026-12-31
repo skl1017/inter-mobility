@@ -71,8 +71,13 @@ describe('AppController (e2e)', () => {
           timestamp: 1797260000000,
           name: 'AddGenerationSeeds1797260000000',
         },
+        {
+          id: 6,
+          timestamp: 1798700000000,
+          name: 'CreateExecutions1798700000000',
+        },
       ],
-      count: 5,
+      count: 6,
     });
   });
 });

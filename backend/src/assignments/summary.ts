@@ -49,16 +49,18 @@ export type AssignmentStatistics = {
   blockingPairs: number;
 };
 
+export type AssignmentOutcome = {
+  statistics: AssignmentStatistics;
+  rounds: RoundSummary[];
+  results: StudentOutcome[];
+};
+
 export function summarize({
   evaluations,
   input,
   assignment,
   rounds,
-}: AssignmentResult): {
-  statistics: AssignmentStatistics;
-  rounds: RoundSummary[];
-  results: StudentOutcome[];
-} {
+}: AssignmentResult): AssignmentOutcome {
   const wishes = new Map(input.students.map((s) => [s.id, s.wishes]));
 
   // Steps of each student, in round order (rounds are visited in order).

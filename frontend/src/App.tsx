@@ -6,6 +6,8 @@ import RequireRole from './auth/RequireRole'
 import AppLayout, { type SpaceProps } from './layouts/AppLayout'
 import AdminCriteriaPage from './pages/AdminCriteriaPage'
 import AdminDashboard from './pages/AdminDashboard'
+import AdminExecutionPage from './pages/AdminExecutionPage'
+import AdminExecutionsPage from './pages/AdminExecutionsPage'
 import AdminGenerationPage from './pages/AdminGenerationPage'
 import AdminSimulationPage from './pages/AdminSimulationPage'
 import AdminStudentsPage from './pages/AdminStudentsPage'
@@ -103,6 +105,8 @@ function App() {
               <Route path="students" element={<AdminStudentsPage />} />
               <Route path="criteria" element={<AdminCriteriaPage />} />
               <Route path="simulation" element={<AdminSimulationPage />} />
+              <Route path="simulation/history" element={<AdminExecutionsPage />} />
+              <Route path="simulation/history/:executionId" element={<AdminExecutionPage />} />
               <Route path="generation" element={<AdminGenerationPage />} />
             </Route>
           </Route>

@@ -40,9 +40,10 @@ dans [`openapi.yaml`](openapi.yaml)) :
 
 Une erreur de saisie renvoie `400` avec le champ en cause et une correction
 (ex. `criteria[1].attribute` : l'attribut n'existe pas). L'algorithme est
-`gale-shapley` ou `min-cost` (voir « Algorithmes d'affectation »). Les
-configurations ne sont pas encore versionnées (#53) : une modification
-remplace l'ancienne valeur.
+`gale-shapley` ou `min-cost` (voir « Algorithmes d'affectation »).
+Modifier une configuration remplace l'ancienne valeur, mais chaque exécution
+garde la version avec laquelle elle a été lancée (voir « Sauvegarder et rejouer
+une exécution »).
 
 La page « Critères » de l'espace administration fait l'étape 3 sans API à
 écrire : choisir la configuration et son algorithme, ajouter un attribut,
@@ -155,8 +156,33 @@ L'algorithme `min-cost` ne procède pas par tours : la simulation renvoie alors
 une liste de tours vide et aucun parcours.
 
 Si la validation échoue (donnée manquante, configuration invalide), la route
-répond `422` avec le message de l'exception, sans calculer. La sauvegarde et
-le rejeu à l'identique arrivent avec #53.
+répond `422` avec le message de l'exception, sans calculer.
+
+## Sauvegarder et rejouer une exécution
+
+Une simulation est un essai : rien n'est gardé. Une **exécution** fait le même
+calcul et le sauvegarde (admin uniquement) :
+
+| Route | Rôle |
+| --- | --- |
+| `POST /api/executions` | Lancer une affectation et la sauvegarder (même corps qu'une simulation) |
+| `GET /api/executions` | Lister les exécutions, de la plus récente à la plus ancienne |
+| `GET /api/executions/{id}` | Lire une exécution : paramètres, statistiques, tours et résultats |
+| `POST /api/executions/{id}/replay` | Rejouer une exécution et comparer les résultats |
+
+Une exécution copie tout ce que le calcul a lu : la configuration (avec
+l'algorithme réellement utilisé), les attributs et les vœux des étudiants, les
+places et conditions des destinations, et la seed de chaque champ généré. Cette
+copie sert de **version** de la configuration : il n'y a pas d'historique séparé
+à tenir à jour, et chaque résultat est lié aux règles exactes qui l'ont produit.
+Aucune route ne modifie une exécution ; supprimer la configuration d'origine ne
+l'efface pas.
+
+Le rejeu relance le calcul sur la copie, jamais sur l'état actuel de la base, et
+répond par exemple `{ "executionId": 7, "identical": true, "differences": 0 }`.
+`differences` compte les étudiants dont le résultat diffère. Un rejeu non
+identique signale que le code du calcul a changé depuis, ou que l'exécution a
+été modifiée en base.
 
 ## Algorithmes d'affectation
 

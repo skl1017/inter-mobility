@@ -13,6 +13,7 @@ import LoginPage from './pages/LoginPage'
 import StudentDashboard from './pages/StudentDashboard'
 import StudentDestinationPage from './pages/StudentDestinationPage'
 import StudentDestinationsPage from './pages/StudentDestinationsPage'
+import StudentMapPage from './pages/StudentMapPage'
 import StudentSection from './pages/StudentSection'
 import StudentWishesPage from './pages/StudentWishesPage'
 import './App.css'
@@ -24,6 +25,7 @@ const studentSpace: SpaceProps = {
   navigation: [
     { label: 'Vue d’ensemble', to: '/student', end: true },
     { label: 'Destinations', to: '/student/destinations', end: false },
+    { label: 'Carte', to: '/student/map', end: false },
     { label: 'Mes vœux', to: '/student/wishes', end: false },
     { label: 'Mon résultat', to: '/student/results', end: false },
   ],
@@ -84,6 +86,7 @@ function App() {
               <Route index element={<StudentDashboard />} />
               <Route path="destinations" element={<StudentDestinationsPage />} />
               <Route path="destinations/:destinationId" element={<StudentDestinationPage />} />
+              <Route path="map" element={<StudentMapPage />} />
               <Route path="wishes" element={<StudentWishesPage />} />
               <Route
                 path="results"

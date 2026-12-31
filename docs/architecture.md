@@ -23,7 +23,7 @@ flowchart LR
 | Frontend | Application monopage : socle étudiant livré, puis catalogue, carte, vœux, résultats et espace d'administration | React + Vite |
 | Backend | API, permissions, moteur de règles, algorithmes d'affectation | [ADR 0002](adr/0002-backend-nestjs.md) |
 | Base de données | Comptes, étudiants (attributs en `jsonb`), destinations, vœux, exécutions | [ADR 0001](adr/0001-database.md), [ADR 0003](adr/0003-orm-typeorm.md) |
-| Fond de carte | Tuiles affichées par la carte. Si le service ne répond pas, la vue liste prend le relais | Bibliothèque et fournisseur à choisir |
+| Fond de carte | Tuiles affichées par la carte. Si le service ne répond pas, la vue liste prend le relais | Leaflet et OpenStreetMap, [ADR 0011](adr/0011-carte-leaflet-openstreetmap.md) |
 | Hébergement | Fichiers statiques du front, serveur Node, base PostgreSQL | À décider (ADR à venir) |
 
 Le calcul d'affectation se fait **en mémoire** dans le backend : la base stocke et relit les données, elle ne calcule pas ([ADR 0004](adr/0004-rules-engine.md)).

@@ -16,3 +16,4 @@ Un ADR ne se réécrit pas : pour changer une décision, on en crée un nouveau,
 | [0008](0008-deploiement-continu-cli-vercel.md) | Déploiement continu par la CLI Vercel | Accepté |
 | [0009](0009-api-meme-origine.md) | Le frontend appelle l'API sur sa propre origine | Accepté |
 | [0010](0010-regeneration-des-donnees-en-direct.md) | Changer les seeds en direct, sans détruire la base | Accepté |
+| [0011](0011-carte-leaflet-openstreetmap.md) | Carte avec Leaflet et les tuiles OpenStreetMap | Proposé |

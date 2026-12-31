@@ -198,14 +198,16 @@ export type RoundSummary = {
   freeAfter: number
 }
 
-export type Simulation = {
-  configurationId: number
+// What the admin reads of an assignment, saved or not.
+export type AssignmentResult = {
   configurationName: string
   algorithm: string
   statistics: AssignmentStatistics
   rounds: RoundSummary[]
   results: StudentOutcome[]
 }
+
+export type Simulation = AssignmentResult & { configurationId: number }
 
 // Runs an assignment without saving it. The API answers 422 when the data
 // or the configuration is invalid, with a message ready to show.
@@ -215,6 +217,53 @@ export function runSimulation(configurationId: number, algorithm?: string): Prom
     method: 'POST',
     body: JSON.stringify({ configurationId, algorithm }),
   })
+}
+
+// A saved run, as listed: without its results.
+export type ExecutionSummary = {
+  id: number
+  // null once the configuration it came from is deleted.
+  configurationId: number | null
+  configurationName: string
+  algorithm: string
+  // ISO date.
+  createdAt: string
+  statistics: AssignmentStatistics
+}
+
+export type Execution = ExecutionSummary &
+  AssignmentResult & {
+    // Copy of the configuration when the run was launched.
+    parameters: ConfigurationBody
+  }
+
+export type ReplayResult = {
+  executionId: number
+  identical: boolean
+  // Students whose result differs.
+  differences: number
+}
+
+// Runs an assignment and saves it. Same errors as runSimulation.
+export function createExecution(configurationId: number, algorithm?: string): Promise<Execution> {
+  return apiFetch<Execution>('/executions', {
+    method: 'POST',
+    body: JSON.stringify({ configurationId, algorithm }),
+  })
+}
+
+// Most recent first.
+export function getExecutions(): Promise<ExecutionSummary[]> {
+  return apiFetch<ExecutionSummary[]>('/executions')
+}
+
+export function getExecution(id: number): Promise<Execution> {
+  return apiFetch<Execution>(`/executions/${id}`)
+}
+
+// Computes the run again from its saved copy and compares. Saves nothing.
+export function replayExecution(id: number): Promise<ReplayResult> {
+  return apiFetch<ReplayResult>(`/executions/${id}/replay`, { method: 'POST' })
 }
 
 // A generated field: an attribute, or the wishes (type and generation null).

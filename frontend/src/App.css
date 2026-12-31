@@ -349,6 +349,29 @@ select:focus-visible {
   font-size: 13px;
 }
 
+.checkbox-field {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  align-items: center;
+  margin: 18px 0;
+}
+
+.checkbox-field input {
+  width: 20px;
+  height: 20px;
+}
+
+.checkbox-field label {
+  color: var(--color-heading);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.checkbox-field .field-help {
+  grid-column: 2;
+}
+
 .form-actions {
   display: flex;
   flex-wrap: wrap;

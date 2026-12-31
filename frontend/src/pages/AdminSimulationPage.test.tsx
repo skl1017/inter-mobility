@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { mockFetch, type MockResponse } from '../test/fetch'
 import AdminSimulationPage from './AdminSimulationPage'
@@ -78,8 +79,18 @@ function routes(run: MockResponse = { body: simulation }): Record<string, MockRe
   return {
     'GET /students': { body: students },
     'GET /destinations?limit=100': { body: { items: [tokyo], page: 1, limit: 100, total: 1 } },
+    // Saved by default; a trial answers the same thing, without an id.
+    'POST /executions': { ...run, body: { ...(run.body as object), id: 7 } },
     'POST /simulations': run,
   }
+}
+
+function renderPage() {
+  render(
+    <MemoryRouter>
+      <AdminSimulationPage />
+    </MemoryRouter>,
+  )
 }
 
 // Value shown next to a label of the statistics list.
@@ -95,21 +106,49 @@ async function runAssignment() {
 describe('AdminSimulationPage', () => {
   it('runs the default configuration when the admin clicks the button', async () => {
     const fetchMock = mockFetch(routes())
-    render(<AdminSimulationPage />)
+    renderPage()
 
     await runAssignment()
 
     expect(await screen.findByRole('status', { name: '' })).toHaveTextContent(
       'Affectation terminée : 4 étudiants traités.',
     )
-    const [, init] = fetchMock.mock.calls.at(-1)!
+    const [url, init] = fetchMock.mock.calls.at(-1)!
+    expect(url).toBe('/api/executions')
     expect(init?.method).toBe('POST')
     expect(JSON.parse(String(init?.body))).toEqual({ configurationId: 1 })
   })
 
+  it('links to the saved execution and to the history', async () => {
+    mockFetch(routes())
+    renderPage()
+    await runAssignment()
+
+    expect(
+      await screen.findByRole('link', { name: 'Voir cette exécution dans l’historique' }),
+    ).toHaveAttribute('href', '/admin/simulation/history/7')
+    expect(screen.getByRole('link', { name: 'Voir l’historique des exécutions' })).toHaveAttribute(
+      'href',
+      '/admin/simulation/history',
+    )
+  })
+
+  it('saves nothing when the box is unchecked', async () => {
+    const fetchMock = mockFetch(routes())
+    renderPage()
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('checkbox', { name: 'Enregistrer dans l’historique' }))
+    await runAssignment()
+    await screen.findByRole('heading', { name: 'Résultat' })
+
+    expect(fetchMock.mock.calls.at(-1)![0]).toBe('/api/simulations')
+    expect(screen.queryByText(/enregistrée\./)).not.toBeInTheDocument()
+  })
+
   it('runs the algorithm chosen for this simulation', async () => {
     const fetchMock = mockFetch(routes({ body: { ...simulation, algorithm: 'min-cost', rounds: [] } }))
-    render(<AdminSimulationPage />)
+    renderPage()
 
     const algorithm = await screen.findByRole('combobox', { name: 'Algorithme d’affectation' })
     expect(algorithm).toHaveDisplayValue('Celui de la configuration')
@@ -123,7 +162,7 @@ describe('AdminSimulationPage', () => {
 
   it('shows the statistics of the run', async () => {
     mockFetch(routes())
-    render(<AdminSimulationPage />)
+    renderPage()
     await runAssignment()
     await screen.findByRole('heading', { name: 'Résultat' })
 
@@ -138,7 +177,7 @@ describe('AdminSimulationPage', () => {
 
   it('shows each student with the destination and a status in text', async () => {
     mockFetch(routes())
-    render(<AdminSimulationPage />)
+    renderPage()
     await runAssignment()
     const table = await screen.findByRole('table', { name: 'Affectation de chaque étudiant' })
 
@@ -153,7 +192,7 @@ describe('AdminSimulationPage', () => {
 
   it('filters the results by status', async () => {
     mockFetch(routes())
-    render(<AdminSimulationPage />)
+    renderPage()
     await runAssignment()
     await screen.findByRole('table', { name: 'Affectation de chaque étudiant' })
 
@@ -173,7 +212,7 @@ describe('AdminSimulationPage', () => {
         },
       }),
     )
-    render(<AdminSimulationPage />)
+    renderPage()
     await runAssignment()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('valeur manquante pour « motivation »')
@@ -182,7 +221,7 @@ describe('AdminSimulationPage', () => {
 
   it('disables the button while the calculation runs', async () => {
     const fetchMock = mockFetch(routes())
-    render(<AdminSimulationPage />)
+    renderPage()
     await screen.findByRole('button', { name: 'Lancer l’affectation' })
     // The next call, the simulation, never ends during this test.
     fetchMock.mockImplementationOnce(() => new Promise(() => {}))
@@ -195,7 +234,7 @@ describe('AdminSimulationPage', () => {
 
   it('shows each round of the algorithm', async () => {
     mockFetch(routes())
-    render(<AdminSimulationPage />)
+    renderPage()
     await runAssignment()
     await screen.findByRole('heading', { name: 'Résultat' })
 
@@ -207,7 +246,7 @@ describe('AdminSimulationPage', () => {
 
   it('explains that an algorithm without rounds has no path to show', async () => {
     mockFetch(routes({ body: { ...simulation, algorithm: 'min-cost', rounds: [] } }))
-    render(<AdminSimulationPage />)
+    renderPage()
     await runAssignment()
     await screen.findByRole('heading', { name: 'Résultat' })
 
@@ -218,7 +257,7 @@ describe('AdminSimulationPage', () => {
 
   it('shows the path of a student only on demand', async () => {
     mockFetch(routes())
-    render(<AdminSimulationPage />)
+    renderPage()
     await runAssignment()
     await screen.findByRole('table', { name: 'Affectation de chaque étudiant' })
     const step = 'Tour 2 : propose Destination n°33 inconnue (vœu 2), retenu provisoirement'
@@ -234,7 +273,7 @@ describe('AdminSimulationPage', () => {
 
   it('explains that an eliminated student made no proposal', async () => {
     mockFetch(routes())
-    render(<AdminSimulationPage />)
+    renderPage()
     await runAssignment()
 
     expect(

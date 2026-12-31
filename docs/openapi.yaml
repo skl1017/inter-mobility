@@ -27,9 +27,7 @@ info:
     - quelle exécution sert de résultat officiel pour `GET /api/me/result`
       (ici : la plus récente) ;
     - les filtres continent, langue et coût du catalogue (#36), qui attendent
-      les données correspondantes (#44) ;
-    - le versionnage des configurations (#53) : pour l'instant, une
-      modification remplace l'ancienne valeur.
+      les données correspondantes (#44).
   license:
     name: MIT
 servers:
@@ -1009,8 +1007,8 @@ paths:
       description: |
         Disponible. Admin uniquement. Lance une affectation avec une
         configuration et renvoie ses statistiques et le résultat de chaque
-        étudiant. Rien n'est sauvegardé : les exécutions immuables et
-        rejouables arrivent avec #53.
+        étudiant. C'est un essai : rien n'est sauvegardé. Pour garder le
+        résultat, voir `POST /api/executions`.
 
         Le calcul est synchrone : il se fait en mémoire, en quelques
         secondes au plus pour 1 000 étudiants.
@@ -1067,7 +1065,7 @@ paths:
     get:
       tags: [Exécutions]
       summary: Lister les exécutions
-      description: Prévue. Admin uniquement. De la plus récente à la plus ancienne.
+      description: Disponible. Admin uniquement. De la plus récente à la plus ancienne.
       operationId: listExecutions
       responses:
         "200":
@@ -1086,7 +1084,7 @@ paths:
       tags: [Exécutions]
       summary: Lancer une affectation
       description: |
-        Prévue. Admin uniquement. Étape 4 de « Ajouter un critère ». Valide la
+        Disponible. Admin uniquement. Étape 4 de « Ajouter un critère ». Valide la
         configuration, puis les données de chaque étudiant, calcule les scores
         et applique l'algorithme de la configuration. L'exécution sauvegarde
         une copie de ses paramètres, de ses données d'entrée et de ses
@@ -1105,6 +1103,13 @@ paths:
               properties:
                 configurationId:
                   type: integer
+                  minimum: 1
+                algorithm:
+                  description: |
+                    Remplace l'algorithme de la configuration pour cette
+                    exécution. Absent : celui de la configuration.
+                  allOf:
+                    - $ref: "#/components/schemas/Algorithm"
             example:
               configurationId: 1
       responses:
@@ -1117,6 +1122,8 @@ paths:
               examples:
                 execution:
                   $ref: "#/components/examples/Execution"
+        "400":
+          $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1134,13 +1141,13 @@ paths:
               example:
                 statusCode: 422
                 error: Unprocessable Entity
-                message: "Étudiant 42 : valeur manquante pour l'attribut « motivation ». Générez l'attribut avant de relancer l'affectation."
+                message: "Étudiant 42 : valeur manquante pour « motivation ». Générez cet attribut avant de lancer le calcul."
 
   /api/executions/{executionId}:
     get:
       tags: [Exécutions]
       summary: Détail d'une exécution
-      description: Prévue. Admin uniquement. Paramètres copiés et statistiques.
+      description: Disponible. Admin uniquement. Paramètres copiés, statistiques, tours et résultat de chaque étudiant.
       operationId: getExecution
       parameters:
         - $ref: "#/components/parameters/ExecutionId"
@@ -1206,7 +1213,7 @@ paths:
       tags: [Exécutions]
       summary: Rejouer une exécution à l'identique
       description: |
-        Prévue. Admin uniquement. Relance le calcul sur les paramètres et les
+        Disponible. Admin uniquement. Relance le calcul sur les paramètres et les
         données **copiés** dans l'exécution (pas sur l'état actuel de la base),
         puis compare les résultats. `identical` doit toujours valoir `true`.
         Le rejeu ne crée pas de nouvelle exécution.
@@ -1577,8 +1584,8 @@ components:
 
     Statistics:
       type: object
-      description: Indicateurs du comparatif (#58).
-      required: [studentCount, assignedCount, eliminatedCount, firstChoiceRate, unassignedRate, averageRank, blockingPairs, durationMs]
+      description: Le comparatif (#58) y ajoutera les taux, le rang moyen et le temps de calcul.
+      required: [studentCount, assignedCount, eliminatedCount, unassignedCount, wishRankCounts, blockingPairs]
       properties:
         studentCount:
           type: integer
@@ -1587,24 +1594,26 @@ components:
         eliminatedCount:
           type: integer
           description: Étudiants écartés par un seuil.
-        firstChoiceRate:
-          type: number
-          minimum: 0
-          maximum: 1
-          description: Part des étudiants qui obtiennent leur vœu 1.
-        unassignedRate:
-          type: number
-          minimum: 0
-          maximum: 1
-        averageRank:
-          type: [number, "null"]
-          description: Rang moyen du vœu obtenu, parmi les étudiants affectés.
+        unassignedCount:
+          type: integer
+          description: Étudiants retenus par les seuils mais sans place.
+        wishRankCounts:
+          type: array
+          description: Nombre d'étudiants ayant obtenu leur vœu 1, 2… 5.
+          minItems: 5
+          maxItems: 5
+          items:
+            type: integer
         blockingPairs:
           type: integer
           description: Nombre de paires bloquantes ; 0 si l'affectation est stable.
-        durationMs:
-          type: integer
-          description: Temps de calcul, en millisecondes.
+      example:
+        studentCount: 1000
+        assignedCount: 206
+        eliminatedCount: 794
+        unassignedCount: 0
+        wishRankCounts: [206, 0, 0, 0, 0]
+        blockingPairs: 0
 
     StudentOutcome:
       type: object
@@ -1782,36 +1791,7 @@ components:
         algorithm:
           $ref: "#/components/schemas/Algorithm"
         statistics:
-          type: object
-          required: [studentCount, assignedCount, eliminatedCount, unassignedCount, wishRankCounts, blockingPairs]
-          properties:
-            studentCount:
-              type: integer
-            assignedCount:
-              type: integer
-            eliminatedCount:
-              type: integer
-              description: Étudiants écartés par un seuil.
-            unassignedCount:
-              type: integer
-              description: Étudiants retenus par les seuils mais sans place.
-            wishRankCounts:
-              type: array
-              description: Nombre d'étudiants ayant obtenu leur vœu 1, 2… 5.
-              minItems: 5
-              maxItems: 5
-              items:
-                type: integer
-            blockingPairs:
-              type: integer
-              description: Nombre de paires bloquantes ; 0 si l'affectation est stable.
-          example:
-            studentCount: 1000
-            assignedCount: 206
-            eliminatedCount: 794
-            unassignedCount: 0
-            wishRankCounts: [206, 0, 0, 0, 0]
-            blockingPairs: 0
+          $ref: "#/components/schemas/Statistics"
         rounds:
           type: array
           description: |
@@ -1848,11 +1828,21 @@ components:
       allOf:
         - $ref: "#/components/schemas/ExecutionSummary"
         - type: object
-          required: [parameters]
+          required: [parameters, rounds, results]
           properties:
             parameters:
               $ref: "#/components/schemas/NewConfiguration"
               description: Copie de la configuration au moment du lancement.
+            rounds:
+              type: array
+              description: Un résumé par tour ; vide pour `min-cost`.
+              items:
+                $ref: "#/components/schemas/RoundSummary"
+            results:
+              type: array
+              description: Une ligne par étudiant, par identifiant croissant.
+              items:
+                $ref: "#/components/schemas/StudentOutcome"
 
     Reason:
       type: object
@@ -1961,11 +1951,9 @@ components:
           studentCount: 1000
           assignedCount: 712
           eliminatedCount: 251
-          firstChoiceRate: 0.31
-          unassignedRate: 0.288
-          averageRank: 2.1
+          unassignedCount: 37
+          wishRankCounts: [310, 190, 110, 62, 40]
           blockingPairs: 0
-          durationMs: 140
         parameters:
           name: Configuration 2027
           algorithm: gale-shapley
@@ -1974,6 +1962,16 @@ components:
               weight: 0.5
               divisor: 4
           tieBreakOrder: [gpa]
+        rounds:
+          - { round: 1, proposals: 749, held: 520, refused: 229, displaced: 0, freeAfter: 229 }
+        results:
+          - studentId: 1
+            eliminated: false
+            score: 0.41
+            destinationId: 22
+            wishRank: 1
+            steps:
+              - { round: 1, destinationId: 22, wishRank: 1, event: held }
     StudentResultAssigned:
       summary: Étudiant affecté sur son vœu 2
       value:

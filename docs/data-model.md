@@ -75,11 +75,13 @@ erDiagram
     }
     EXECUTION {
         int id PK
-        int configuration_id FK
+        int configuration_id FK "NULL si la configuration est supprimée"
         timestamp created_at
-        jsonb parameters
-        jsonb input
-        jsonb results
+        jsonb parameters "configuration utilisée"
+        jsonb input "étudiants, vœux, destinations, seeds"
+        jsonb statistics
+        jsonb rounds "déroulé par tours"
+        jsonb results "une ligne par étudiant"
     }
 ```
 
@@ -96,7 +98,7 @@ erDiagram
 | Paramètres de génération (`GENERATION_SETTINGS`) | Seed globale des données générées et seed des vœux (`wishes_seed`, `NULL` = la globale). Une seule ligne (`id = 1`). Les seeds ne changent qu'avec les données qu'elles produisent (ADR 0010). |
 | Configuration | Jeu de critères et algorithme utilisés pour une affectation. Supprimer une configuration supprime ses critères. |
 | Critère | Usage d'un attribut dans une configuration : poids, diviseur, seuil, rang de départage. Contraintes en base : l'attribut et la configuration existent ; diviseur strictement positif (le signe est porté par le poids) ; type de seuil `minimum` ou `maximum`, et type et valeur du seuil renseignés ensemble ou absents ensemble ; dans une configuration, un attribut et un rang de départage (à partir de 1) ne servent qu'une fois. |
-| Exécution | Lancement d'une affectation. **Immuable** : copie des paramètres, des données d'entrée et des résultats, pour la rejouer à l'identique. |
+| Exécution | Lancement d'une affectation. **Immuable** : copie des paramètres, des données d'entrée et des résultats, pour la rejouer à l'identique. Supprimer la configuration d'origine vide `configuration_id` sans effacer l'exécution. |
 
 ## Choix notables
 

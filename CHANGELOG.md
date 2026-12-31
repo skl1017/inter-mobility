@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Added
 
+- Page « Historique des exécutions » de l'espace administration : liste des exécutions sauvegardées, puis pour chacune les règles utilisées, le résultat et un bouton pour la rejouer à l'identique. La page « Simulation » enregistre chaque lancement par défaut ; décocher « Enregistrer dans l'historique » fait un simple essai.
 - Exécutions sauvegardées et rejouables : `POST /api/executions` lance une affectation et garde une copie de la configuration, des données d'entrée, des seeds et des résultats ; `GET /api/executions` et `GET /api/executions/{id}` les relisent ; `POST /api/executions/{id}/replay` refait le calcul sur cette copie et indique si le résultat est identique.
 - Pages « Destinations » et fiche d'une destination dans l'espace étudiant : filtres (université ou ville, pays, score d'anglais, GPA, places) gardés dans l'adresse, tableau paginé, conditions d'accès et source de chaque destination, et bouton pour ajouter la destination à ses vœux.
 - Page « Mes vœux » de l'espace étudiant : voir ses vœux, en ajouter, en retirer et les réordonner avec des boutons « Monter » et « Descendre » utilisables au clavier, puis les enregistrer. Chaque changement est annoncé aux lecteurs d'écran, et une erreur du serveur s'affiche sous le vœu concerné.
